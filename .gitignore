@@ -57,6 +57,7 @@ docs/*
 !docs/assets/
 !docs/wiki/
 !docs/modules/
+!docs/chassis/
 
 # Logs, crash dumps & API response dumps
 *.log
