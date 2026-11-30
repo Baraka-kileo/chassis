@@ -18,6 +18,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -97,6 +99,18 @@ fun rememberTicketTap(navController: NavController, snackbarHostState: SnackbarH
     }
 }
 
+/**
+ * An item's picture. A module may send none (it only knows names): then the Page block finds one, from
+ * the item's first song or from the song the app matches, and the cover fills in when it arrives.
+ */
+@Composable
+fun rememberCover(item: Item): String? {
+    if (item.art != null) return item.art
+    val blocks = rememberBlocks()
+    val art by produceState<String?>(null, item.ref, item.title) { value = blocks.pageBlock().cover(item) }
+    return art
+}
+
 /** the styles drawn as lines of songs; every other style is a row of covers */
 val LineShelfStyles = setOf(ShelfStyle.LIST, ShelfStyle.LIST_GRID, ShelfStyle.CHART)
 
@@ -134,7 +148,7 @@ fun BlockShelfView(
         if (shelf.style in LineShelfStyles) {
             shelf.items.take(lines).forEachIndexed { index, item ->
                 PlaylistTrackRow(
-                    thumbnailUrl = item.art,
+                    thumbnailUrl = rememberCover(item),
                     title = if (shelf.style == ShelfStyle.CHART) "${index + 1}. ${item.title}" else item.title,
                     subtitle = item.subtitle.orEmpty(),
                     isActive = false,
@@ -156,7 +170,7 @@ fun BlockShelfView(
                     HomeCoverCard(
                         title = item.title,
                         subtitle = item.subtitle,
-                        thumbnailUrl = item.art,
+                        thumbnailUrl = rememberCover(item),
                         circular = shelf.style == ShelfStyle.ROUND_ROW || item.kind == ItemKind.ARTIST,
                         modifier = Modifier.combinedClickable(onClick = { onTap(item) }),
                     )

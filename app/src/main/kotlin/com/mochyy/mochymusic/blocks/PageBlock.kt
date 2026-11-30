@@ -3,13 +3,17 @@
 
 package com.mochyy.mochymusic.blocks
 
+import android.util.LruCache
 import androidx.media3.common.MediaItem
+import com.mochyy.mochymusic.module.Item
+import com.mochyy.mochymusic.module.ItemKind
 import com.mochyy.mochymusic.module.ItemRef
 import com.mochyy.mochymusic.module.ModuleFeature
 import com.mochyy.mochymusic.module.PageModule
 import com.mochyy.mochymusic.module.PageResult
 import com.mochyy.mochymusic.module.PlayModule
 import com.mochyy.mochymusic.module.PlayableTrack
+import com.mochyy.mochymusic.module.TrackQuery
 import com.mochyy.mochymusic.modules.ModuleEntry
 import com.mochyy.mochymusic.modules.ModuleRegistry
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +62,27 @@ class PageBlock @Inject constructor(
     /** the songs a ticket plays, ready for the player; empty when none could be found */
     suspend fun mediaItems(ref: ItemRef): List<MediaItem> = matching.mediaItems(tracks(ref))
 
+    /** covers found for items that came without one, by ticket */
+    private val covers = LruCache<String, String>(MaxCovers)
+
+    /**
+     * A picture for an item its module sent without one: the first song's own picture, or the cover
+     * of the song the Matching block finds for it. Null when there's nothing to find.
+     */
+    suspend fun cover(item: Item): String? {
+        item.art?.let { return it }
+        val key = "${item.ref.moduleId}/${item.ref.id}"
+        covers.get(key)?.let { return it }
+        val query: TrackQuery? = when {
+            plays(item.ref) -> tracks(item.ref).firstOrNull()?.let { first -> first.item.art?.let { return remember(key, it) } ?: first.track }
+            item.kind == ItemKind.SONG -> TrackQuery(item.title, item.subtitle?.split(", ").orEmpty().filter { it.isNotBlank() })
+            else -> null
+        }
+        return query?.let { matching.cover(it) }?.let { remember(key, it) }
+    }
+
+    private fun remember(key: String, art: String): String = art.also { covers.put(key, it) }
+
     private suspend fun <T> ask(ref: ItemRef, call: suspend () -> T?): T? = withContext(Dispatchers.IO) {
         withTimeoutOrNull(TimeoutMs) {
             runCatching { call() }
@@ -69,5 +94,6 @@ class PageBlock @Inject constructor(
     private companion object {
         const val Tag = "PageBlock"
         const val TimeoutMs = 15_000L
+        const val MaxCovers = 500
     }
 }

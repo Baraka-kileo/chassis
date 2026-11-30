@@ -1566,10 +1566,10 @@ fun HomeScreen(
                                                 state = rememberTrackGridState(),
                                                 rowSpacing = 6.dp,
                                                 columnWidth = trackColumnWidth,
-                                                key = { _, item -> item.ref.id },
+                                                key = { index, item -> "${index}_${item.ref.id}" },
                                             ) { index, item ->
                                                 HomeTrackRow(
-                                                    thumbnailUrl = item.art,
+                                                    thumbnailUrl = com.mochyy.mochymusic.ui.blocks.rememberCover(item),
                                                     title = item.title,
                                                     subtitle = item.subtitle,
                                                     isActive = isBlockItemPlaying(item),
@@ -1588,7 +1588,7 @@ fun HomeScreen(
                                                 HomeCoverCard(
                                                     title = item.title,
                                                     subtitle = item.subtitle,
-                                                    thumbnailUrl = item.art,
+                                                    thumbnailUrl = com.mochyy.mochymusic.ui.blocks.rememberCover(item),
                                                     circular = shelf.style == ShelfStyle.ROUND_ROW || item.kind == ItemKind.ARTIST,
                                                     isActive = isBlockItemPlaying(item),
                                                     isPlaying = isPlayingNow,

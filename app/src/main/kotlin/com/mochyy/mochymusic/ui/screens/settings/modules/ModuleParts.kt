@@ -288,6 +288,30 @@ internal fun DashedSlot(text: String, onClick: () -> Unit, compact: Boolean = fa
     }
 }
 
+/** a row that opens another screen (not an empty slot), so it gets an icon and an arrow instead of the plus */
+@Composable
+internal fun ModuleLinkRow(text: String, icon: Int, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(ModuleRowColor)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 22.dp, vertical = 16.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.08f)),
+        ) {
+            Icon(painterResource(icon), contentDescription = null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Text(text, fontFamily = InterFontFamily, fontSize = 16.sp, color = Color.White.copy(alpha = 0.85f), modifier = Modifier.weight(1f))
+        Text("›", fontFamily = InterFontFamily, fontSize = 22.sp, color = Color.White.copy(alpha = 0.5f))
+    }
+}
+
 // the mock's outlined square with a thin plus
 @Composable
 private fun PlusSquare(size: Dp) {

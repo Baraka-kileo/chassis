@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -117,7 +117,11 @@ fun BlockPageScreen(
     GeneratedPlaylistPage(
         title = title,
         coverUrl = page.header.art,
-        stats = page.header.subtitle ?: stringResource(R.string.block_n_items, count),
+        // the description is a line about the page, not a person, so it goes with the count (no avatar)
+        stats = listOfNotNull(
+            page.header.subtitle ?: stringResource(R.string.block_n_items, count),
+            page.header.description?.takeIf { it.isNotBlank() && it.length <= 60 },
+        ).joinToString(" · "),
         lazyListState = lazyListState,
         contentPadding = LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Bottom)
             .union(WindowInsets.ime).asPaddingValues(),
@@ -131,7 +135,6 @@ fun BlockPageScreen(
         searchPlaceholder = stringResource(R.string.block_page_search, title),
         onBackClick = { navController.navigateUp() },
         onBackLongClick = { navController.backToMain() },
-        creator = page.header.description,
     ) {
         shelves.forEachIndexed { index, (shelf, items) ->
             if (shelves.size > 1 || shelf.title != title) {
@@ -147,7 +150,7 @@ fun BlockPageScreen(
                 items.forEachIndexed { position, item ->
                     item(key = "shelf_${index}_${shelf.id}_${position}_${item.ref.id}", contentType = "track") {
                         PlaylistTrackRow(
-                            thumbnailUrl = item.art,
+                            thumbnailUrl = rememberCover(item),
                             title = if (shelf.style == ShelfStyle.CHART) "${position + 1}. ${item.title}" else item.title,
                             subtitle = item.subtitle.orEmpty(),
                             isActive = false,
@@ -166,11 +169,11 @@ fun BlockPageScreen(
                         contentPadding = PaddingValues(horizontal = 20.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        items(items, key = { it.ref.id }) { item ->
+                        itemsIndexed(items, key = { position, item -> "${position}_${item.ref.id}" }) { _, item ->
                             HomeCoverCard(
                                 title = item.title,
                                 subtitle = item.subtitle,
-                                thumbnailUrl = item.art,
+                                thumbnailUrl = rememberCover(item),
                                 circular = shelf.style == ShelfStyle.ROUND_ROW || item.kind == ItemKind.ARTIST,
                                 modifier = Modifier.combinedClickable(onClick = { open(item) }),
                             )
