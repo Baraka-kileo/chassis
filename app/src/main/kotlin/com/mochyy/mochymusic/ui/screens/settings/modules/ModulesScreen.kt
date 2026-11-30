@@ -97,6 +97,10 @@ fun ModulesScreen(navController: NavController, viewModel: ModulesViewModel = hi
         Box(Modifier.fillMaxWidth().padding(horizontal = 2.dp).height(1.dp).background(Color.White.copy(alpha = 0.28f)))
         Spacer(Modifier.height(28.dp))
 
+        // what the modules put on Home, shown, hidden and in order
+        DashedSlot(stringResource(R.string.home_shelves_entry), onClick = { navController.navigate(com.mochyy.mochymusic.ui.blocks.BlockRoutes.HomeShelves) }, compact = true)
+        Spacer(Modifier.height(28.dp))
+
         ModuleSectionTitle(stringResource(R.string.modules_looks), showDone = sortingLooks && looks.isNotEmpty(), onDone = { sortingLooks = false })
         if (looks.isEmpty()) {
             DashedSlot(stringResource(R.string.modules_looks_empty), onClick = findMore)

@@ -38,18 +38,23 @@ queue that plays after a song.
 
 | Block | What the module gives | Mochy today |
 |---|---|---|
-| Home | shelves for the start screen | Fixed in `HomeViewModel.kt`, calls YouTube directly |
+| Home | shelves for the start screen | **Block**: `HomeModule`. YouTube's feed is still fixed (next step) |
 | Search | shelves for a search text | Fixed, YouTube |
-| Pages | the shelves of one album, artist or playlist | Fixed, YouTube |
+| Pages | the shelves of one album, artist or playlist | **Block**: `PageModule` for module tickets. YouTube's pages are still fixed |
+| Play | the songs a ticket plays | **Block**: `PlayModule` |
 | Library | the user's saved items | Local database plus YouTube account |
 | Recommendations | "more like this" items, radio | Fixed, YouTube |
-| Audio source | a stream for a song | **Module**: `SourceModule` (`AudioSource`) |
-| Matching | finds the same song on another service | Inside each `SourceModule` (`MatchedTrack`) |
+| Audio source | a stream for a song, hi-res too (codec, sample rate) | **Module**: `SourceModule` (`AudioSource`) |
+| Matching | finds the song the player knows | **Block** in the app (`MatchingBlock`), not a module job yet |
 | Lyrics | lyrics text | **Module**: `LyricsModule` |
 | Info | details: credits, album, year | **Module**: `MetadataModule` |
 | Settings | the module's own settings | **Module**: `ModuleFields` |
 | Look | theme, player style, colours | **Module**: `LookModule` |
 | Menus | the actions in a long-press menu | Fixed |
 
-Bold "Module" means the block already exists in Mochy's contract
-(`modules/api/.../MochyModule.kt`). The other blocks are new work.
+Bold "Module" means the block was already in Mochy's contract. Bold "Block" means Chassis
+added it (module api 4). The rest is new work.
+
+**Hi-res audio** is the Audio source block's job. A source module can already send lossless
+streams with their codec and sample rate, and the person orders the sources. Every other
+block hands songs to it, so a hi-res module plays everything.

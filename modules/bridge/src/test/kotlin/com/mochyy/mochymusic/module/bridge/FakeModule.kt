@@ -140,3 +140,35 @@ class FakeRichModule : MetadataModule, ModuleFields, ModuleArt, ItemListModule {
     override fun removeItem(id: String) = Unit
 }
 
+
+// a module that fills Home, opens its own pages and plays its own tickets, all through the bridge
+class FakeShelfModule : com.mochyy.mochymusic.module.HomeModule, com.mochyy.mochymusic.module.PageModule, com.mochyy.mochymusic.module.PlayModule {
+    override val info = ModuleInfo("shelves", "Shelves", "1.0", "Fills Home", apiVersion = 4)
+    override val adds = setOf(ModuleFeature.Home, ModuleFeature.Pages, ModuleFeature.Play)
+    override fun attach(host: ModuleHost) = Unit
+
+    private val song = com.mochyy.mochymusic.module.Item(
+        com.mochyy.mochymusic.module.ItemRef("shelves", "s1"), "song", "Espresso",
+        subtitle = "Sabrina Carpenter", art = "https://shelves.example/1.jpg", durationMs = 175_000, playable = true,
+    )
+
+    override suspend fun home(request: com.mochyy.mochymusic.module.HomeRequest) = com.mochyy.mochymusic.module.HomeResult(
+        shelves = listOf(
+            com.mochyy.mochymusic.module.Shelf(
+                "new", "New for you", listOf(song), "chart",
+                more = com.mochyy.mochymusic.module.ItemRef("shelves", "all-new"),
+            ),
+        ),
+        cursor = if (request.cursor == null) "page-2" else null,
+    )
+
+    override suspend fun page(ref: com.mochyy.mochymusic.module.ItemRef, cursor: String?) =
+        if (ref.id != "all-new") null
+        else com.mochyy.mochymusic.module.PageResult(
+            com.mochyy.mochymusic.module.PageHeader("New for you", kind = "playlist", playable = true),
+            listOf(com.mochyy.mochymusic.module.Shelf("songs", "Songs", listOf(song), "list")),
+        )
+
+    override suspend fun tracks(ref: com.mochyy.mochymusic.module.ItemRef) =
+        listOf(com.mochyy.mochymusic.module.PlayableTrack(song, TrackQuery("Espresso", listOf("Sabrina Carpenter"), durationMs = 175_000)))
+}

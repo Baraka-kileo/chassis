@@ -31,6 +31,8 @@ data class PlacedShelf(val moduleId: String, val shelf: Shelf) {
 @Singleton
 class HomeBlock @Inject constructor(
     private val registry: ModuleRegistry,
+    /** the person's hidden shelves and order */
+    val layout: HomeLayout,
 ) {
     /** the modules that fill Home right now, in the user's module order */
     private fun fillers(): List<HomeModule> =
@@ -43,11 +45,22 @@ class HomeBlock @Inject constructor(
         .map { entries -> entries.filter { it.active && it.adds(ModuleFeature.Home) }.map { it.id to it.values } }
         .distinctUntilChanged()
 
+    /** the module's name for a shelf's module id, for the settings list */
+    fun moduleName(moduleId: String): String = registry.module(moduleId)?.info?.name ?: moduleId
+
     /**
      * Asks every module at once. A module that fails or takes too long only loses its own
      * shelves: it never takes Home down with it.
      */
-    suspend fun load(request: HomeRequest = HomeRequest()): List<PlacedShelf> = withContext(Dispatchers.IO) {
+    suspend fun load(request: HomeRequest = HomeRequest()): List<PlacedShelf> {
+        val look = layout.lookStyles()
+        return layout.arrange(ask(request)).map { layout.restyle(it, look) }
+    }
+
+    /** every shelf, the hidden ones too, in the person's order: for the Home shelves settings */
+    suspend fun loadAll(): List<PlacedShelf> = layout.arrange(ask(HomeRequest()), withHidden = true)
+
+    private suspend fun ask(request: HomeRequest): List<PlacedShelf> = withContext(Dispatchers.IO) {
         coroutineScope {
             fillers().map { module ->
                 async {

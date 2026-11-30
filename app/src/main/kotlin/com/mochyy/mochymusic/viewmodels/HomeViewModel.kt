@@ -36,6 +36,9 @@ import com.mochyy.mochymusic.constants.InnerTubeCookieKey
 import com.mochyy.mochymusic.constants.QuickPicks
 import com.mochyy.mochymusic.constants.QuickPicksKey
 import com.mochyy.mochymusic.blocks.HomeBlock
+import com.mochyy.mochymusic.blocks.PageBlock
+import com.mochyy.mochymusic.constants.ShelfStylesKey
+import kotlinx.coroutines.flow.merge
 import com.mochyy.mochymusic.blocks.PlacedShelf
 import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.module.ItemRef
@@ -107,6 +110,7 @@ class HomeViewModel @Inject constructor(
     val syncUtils: SyncUtils,
     musicImportService: com.mochyy.mochymusic.importer.MusicImportService,
     private val homeBlock: HomeBlock,
+    private val pageBlock: PageBlock,
 ) : ViewModel() {
     private val homeFeedCache = HomeFeedCache(context)
 
@@ -564,6 +568,11 @@ class HomeViewModel @Inject constructor(
     /** TEMPORARY until the Pages and Audio blocks: the old object or screen behind a shelf's ticket */
     fun legacyItem(ref: ItemRef): Any? = homeBlock.legacyItem(ref)
     fun legacyRoute(ref: ItemRef): String? = homeBlock.legacyRoute(ref)
+
+    /** the songs a ticket plays, ready for the player (Play and Matching blocks) */
+    suspend fun ticketSongs(ref: ItemRef) = pageBlock.mediaItems(ref)
+    fun ticketOpens(ref: ItemRef): Boolean = pageBlock.opens(ref)
+    fun ticketPlays(ref: ItemRef): Boolean = pageBlock.plays(ref)
 
     private suspend fun loadRecentHistory() {
         recentHistorySongs.value = database.recentEvents(15).first().map { it.song }.distinctBy { it.id }
@@ -1225,7 +1234,11 @@ class HomeViewModel @Inject constructor(
 
         // a module that fills Home switched on or off, or one of its settings changed: ask again
         viewModelScope.launch {
-            homeBlock.changes.collect { loadBlockShelves() }
+            merge(
+                homeBlock.changes,
+                homeBlock.layout.version,
+                context.dataStore.data.map { it[ShelfStylesKey] }.distinctUntilChanged(),
+            ).collect { loadBlockShelves() }
         }
 
         // every finished import brings new songs, playlists and likes: rebuild Home around them

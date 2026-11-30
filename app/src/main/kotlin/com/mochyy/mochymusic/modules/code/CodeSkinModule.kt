@@ -41,7 +41,8 @@ internal class CodeSkinModule private constructor(
     private val manifest: WebModuleManifest,
     files: File?,
     nativeDir: File?,
-) : SourceModule, LyricsModule, LookModule, MetadataModule, ModuleArt, ModuleFields, SkinSource, FieldRanges, AudioModule, AutoCloseable {
+) : SourceModule, LyricsModule, LookModule, MetadataModule, ModuleArt, ModuleFields, SkinSource, FieldRanges, AudioModule, AutoCloseable,
+    com.mochyy.mochymusic.module.HomeModule, com.mochyy.mochymusic.module.PageModule, com.mochyy.mochymusic.module.PlayModule {
 
     override val info: ModuleInfo get() = inner.info
 
@@ -103,6 +104,13 @@ internal class CodeSkinModule private constructor(
     override suspend fun lyrics(track: TrackQuery): String? = inner.lyrics(track)
 
     override suspend fun metadata(track: TrackQuery): TrackMetadata? = inner.metadata(track)
+
+    // the zip's own code fills Home, opens pages and plays tickets; the wrapper only passes them through
+    override suspend fun home(request: com.mochyy.mochymusic.module.HomeRequest) = inner.home(request)
+
+    override suspend fun page(ref: com.mochyy.mochymusic.module.ItemRef, cursor: String?) = inner.page(ref, cursor)
+
+    override suspend fun tracks(ref: com.mochyy.mochymusic.module.ItemRef) = inner.tracks(ref)
 
     override fun close() {
         SurfaceSession.release(inner.surface)

@@ -125,6 +125,7 @@ import com.mochyy.mochymusic.db.entities.LocalItem
 import com.mochyy.mochymusic.db.entities.Playlist
 import com.mochyy.mochymusic.db.entities.Song
 import com.mochyy.mochymusic.module.Item
+import com.mochyy.mochymusic.ui.blocks.BlockRoutes
 import com.mochyy.mochymusic.module.ItemKind
 import com.mochyy.mochymusic.module.ShelfStyle
 import com.mochyy.mochymusic.extensions.toMediaItem
@@ -1183,10 +1184,27 @@ fun HomeScreen(
 
     // a module's item: a tap opens or plays it. Until the Pages and Audio blocks exist, the
     // module's old object or screen does that (TEMPORARY, see blocks/LegacyItems)
+    // the same rule for every module: a song plays (Play block), anything else opens as a page (Pages block)
+    val openTicket: (Item) -> Unit = { item ->
+        val opens = viewModel.ticketOpens(item.ref)
+        val plays = viewModel.ticketPlays(item.ref)
+        if (plays && (item.kind == ItemKind.SONG || !opens)) {
+            scope.launch {
+                val songs = viewModel.ticketSongs(item.ref)
+                if (songs.isNotEmpty()) {
+                    playerConnection.playQueue(ListQueue(title = item.title, items = songs))
+                } else {
+                    snackbarHostState.showSnackbar(context.getString(R.string.block_nothing_to_play))
+                }
+            }
+        } else if (opens) {
+            navController.navigate(BlockRoutes.page(item.ref))
+        }
+    }
     val openBlockItem: (Item) -> Unit = { item ->
         when (val old = viewModel.legacyItem(item.ref)) {
             is Song -> playSong(old)
-            else -> viewModel.legacyRoute(item.ref)?.let { navController.navigate(it) }
+            else -> viewModel.legacyRoute(item.ref)?.let { navController.navigate(it) } ?: openTicket(item)
         }
     }
     val holdBlockItem: (Item) -> Unit = { item ->
@@ -1532,9 +1550,10 @@ fun HomeScreen(
                                     HomeSectionTitle(
                                         title = shelf.title,
                                         label = shelf.subtitle,
-                                        onClick = shelf.more
-                                            ?.let { viewModel.legacyRoute(it) }
-                                            ?.let { route -> { navController.navigate(route) } },
+                                        onClick = shelf.more?.let { more ->
+                                            (viewModel.legacyRoute(more) ?: BlockRoutes.page(more).takeIf { viewModel.ticketOpens(more) })
+                                                ?.let { route -> { navController.navigate(route) } }
+                                        },
                                     )
                                 }
                                 // the app picks the drawing from the style alone; a style it doesn't know is a row

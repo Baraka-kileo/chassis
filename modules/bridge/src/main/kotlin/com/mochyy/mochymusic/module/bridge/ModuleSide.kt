@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.module.bridge
 
+import com.mochyy.mochymusic.module.HomeModule
 import com.mochyy.mochymusic.module.HttpRequest
 import com.mochyy.mochymusic.module.HttpResponse
 import com.mochyy.mochymusic.module.ItemListModule
@@ -13,6 +14,8 @@ import com.mochyy.mochymusic.module.MochyModule
 import com.mochyy.mochymusic.module.ModuleFields
 import com.mochyy.mochymusic.module.ModuleHost
 import com.mochyy.mochymusic.module.ModuleStorage
+import com.mochyy.mochymusic.module.PageModule
+import com.mochyy.mochymusic.module.PlayModule
 import com.mochyy.mochymusic.module.ServerListModule
 import com.mochyy.mochymusic.module.SourceModule
 import com.mochyy.mochymusic.module.SurfaceModule
@@ -110,6 +113,9 @@ class ModuleSide : ModuleBridge, SurfaceBridge {
         }
         "lyrics" -> JsonPrimitive((module as LyricsModule).lyrics(Wire.trackFrom(args.obj("track"))))
         "metadata" -> Wire.metadataToJson((module as? MetadataModule)?.metadata(Wire.trackFrom(args.obj("track"))))
+        "home" -> Wire.homeResultToJson((module as HomeModule).home(Wire.homeRequestFrom(args.obj("request"))))
+        "page" -> Wire.pageToJson((module as PageModule).page(Wire.refFrom(args.obj("ref")), args.text("cursor")))
+        "tracks" -> Wire.playableToJson((module as PlayModule).tracks(Wire.refFrom(args.obj("ref"))))
         "addServer" -> JsonPrimitive((module as ServerListModule).addServer(args.text("link").orEmpty())?.name)
         "addZip" -> Wire.addedToJson((module as ItemListModule).addZip(args.text("fileName").orEmpty(), data ?: ByteArray(0)))
         "addLink" -> Wire.addedToJson((module as ItemListModule).addLink(args.text("link").orEmpty()))

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the app finds this module by the service's action, and makes the class named in "entry" -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="Chassis sample module">
+        <service
+            android:name="com.chassis.samplehome.SampleHomeService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.mochyy.mochymusic.SOURCE_MODULE" />
+            </intent-filter>
+            <meta-data
+                android:name="com.mochyy.mochymusic.module.entry"
+                android:value="com.chassis.samplehome.SampleHomeModule" />
+        </service>
+    </application>
+</manifest>

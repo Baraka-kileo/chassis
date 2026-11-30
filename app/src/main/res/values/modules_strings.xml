@@ -6,6 +6,8 @@
     <string name="module_adds_look">Look</string>
     <string name="module_adds_audio">Audio effects</string>
     <string name="module_adds_home">Home shelves</string>
+    <string name="module_adds_pages">Pages</string>
+    <string name="module_adds_play">Plays its items</string>
     <string name="module_adds_metadata">Song info</string>
     <string name="modules_beta">BETA</string>
     <string name="module_status_signed_out">Not signed in</string>
@@ -78,6 +80,8 @@
     <string name="module_use_look">Its look replaces your look settings while it\'s on, and yours come back when you turn it off.</string>
     <string name="module_use_audio">Its effects show up in the mixer\'s Add effect list while it\'s on. Turning it off takes them out of your mix.</string>
     <string name="module_use_home">Its shelves show up on Home while it\'s on. Turning it off takes them off Home.</string>
+    <string name="module_use_pages">Its albums, artists and playlists open as pages.</string>
+    <string name="module_use_play">Its songs play from the audio sources you picked.</string>
     <string name="module_use_metadata">What it knows about a song shows first in About song.</string>
     <string name="module_enable">Enable</string>
     <string name="module_info">Module info</string>

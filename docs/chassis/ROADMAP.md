@@ -18,9 +18,13 @@ here and the builder guide in `docs/wiki/` (see rule 9 in [RULES.md](RULES.md)).
 - **Step 1 started, step 2 done for Home:** the Home contract and the block layer are
   built. The first module is the built-in "On this phone" module with one shelf, "Most
   played" (see section 8 of [contract/HOME.md](contract/HOME.md)).
-- **Next:** step 3, wrap YouTube's Home feed as a module. It is used in 23 places, so it
-  gets its own plan first. After that: the Pages and Audio blocks, so a tap works through
-  blocks and the temporary `LegacyItems` part can go.
+- **Second batch done:** the bridge carries shelves, the Pages and Play blocks work, Home
+  shelves settings (hide, move, "Show as"), looks can restyle shelves, and an outside test
+  module (`modules/sample-home`) proves a module from outside fills Home with no app change.
+  Docs: [contract/PAGES.md](contract/PAGES.md), the builder wiki, and
+  [BUILD-A-MODULE-WITH-AI.md](BUILD-A-MODULE-WITH-AI.md).
+- **Next:** step 3, wrap YouTube's Home feed as a module (23 places, its own plan first).
+  Then Matching as a module job, then Search.
 
 ## About the design
 

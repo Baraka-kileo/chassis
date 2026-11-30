@@ -5,7 +5,12 @@ package com.mochyy.mochymusic.module.bridge
 import com.mochyy.mochymusic.module.AccountState
 import com.mochyy.mochymusic.module.DiagnosticStep
 import com.mochyy.mochymusic.module.FieldKind
+import com.mochyy.mochymusic.module.HomeRequest
+import com.mochyy.mochymusic.module.HomeResult
 import com.mochyy.mochymusic.module.HttpRequest
+import com.mochyy.mochymusic.module.Item
+import com.mochyy.mochymusic.module.ItemKind
+import com.mochyy.mochymusic.module.ItemRef
 import com.mochyy.mochymusic.module.ItemListModule
 import com.mochyy.mochymusic.module.ItemProblem
 import com.mochyy.mochymusic.module.ItemsAdded
@@ -19,9 +24,14 @@ import com.mochyy.mochymusic.module.ModuleFeature
 import com.mochyy.mochymusic.module.ModuleInfo
 import com.mochyy.mochymusic.module.ModuleItem
 import com.mochyy.mochymusic.module.ModuleServer
+import com.mochyy.mochymusic.module.PageHeader
+import com.mochyy.mochymusic.module.PageResult
+import com.mochyy.mochymusic.module.PlayableTrack
 import com.mochyy.mochymusic.module.ResolveResult
 import com.mochyy.mochymusic.module.ServerListModule
 import com.mochyy.mochymusic.module.ServerProblem
+import com.mochyy.mochymusic.module.Shelf
+import com.mochyy.mochymusic.module.ShelfStyle
 import com.mochyy.mochymusic.module.SignInSpec
 import com.mochyy.mochymusic.module.SourceStream
 import com.mochyy.mochymusic.module.StreamDrm
@@ -403,6 +413,122 @@ internal object Wire {
         body = body,
         contentType = o.text("contentType"),
     )
+
+    // ---- Home, Pages and Play: tickets, items, shelves ----
+
+    fun refToJson(ref: ItemRef) = buildJsonObject {
+        put("moduleId", ref.moduleId)
+        put("id", ref.id)
+    }
+
+    fun refFrom(o: JsonObject) = ItemRef(o.text("moduleId").orEmpty(), o.text("id").orEmpty())
+
+    private fun refOrNull(element: JsonElement?): ItemRef? = (element as? JsonObject)?.let(::refFrom)
+
+    fun itemToJson(item: Item) = buildJsonObject {
+        put("ref", refToJson(item.ref))
+        put("kind", item.kind)
+        put("title", item.title)
+        put("subtitle", item.subtitle)
+        put("art", item.art)
+        item.durationMs?.let { put("durationMs", it) }
+        put("explicit", item.explicit)
+        put("playable", item.playable)
+    }
+
+    fun itemFrom(o: JsonObject) = Item(
+        ref = refFrom(o.obj("ref")),
+        kind = o.text("kind") ?: ItemKind.SONG,
+        title = o.text("title").orEmpty(),
+        subtitle = o.text("subtitle"),
+        art = o.text("art"),
+        durationMs = o.long("durationMs"),
+        explicit = o.bool("explicit"),
+        playable = o.bool("playable"),
+    )
+
+    private fun itemList(items: List<Item>) = JsonArray(items.map(::itemToJson))
+
+    private fun itemsOf(element: JsonElement?) = element.objects().map(::itemFrom)
+
+    fun shelfToJson(shelf: Shelf) = buildJsonObject {
+        put("id", shelf.id)
+        put("title", shelf.title)
+        put("items", itemList(shelf.items))
+        put("style", shelf.style)
+        put("subtitle", shelf.subtitle)
+        shelf.more?.let { put("more", refToJson(it)) }
+    }
+
+    fun shelfFrom(o: JsonObject) = Shelf(
+        id = o.text("id").orEmpty(),
+        title = o.text("title").orEmpty(),
+        items = itemsOf(o["items"]),
+        style = o.text("style") ?: ShelfStyle.ROW,
+        subtitle = o.text("subtitle"),
+        more = refOrNull(o["more"]),
+    )
+
+    private fun shelfList(shelves: List<Shelf>) = JsonArray(shelves.map(::shelfToJson))
+
+    private fun shelvesOf(element: JsonElement?) = element.objects().map(::shelfFrom)
+
+    fun homeRequestToJson(request: HomeRequest) = buildJsonObject {
+        put("chip", request.chip)
+        put("cursor", request.cursor)
+    }
+
+    fun homeRequestFrom(o: JsonObject) = HomeRequest(o.text("chip"), o.text("cursor"))
+
+    fun homeResultToJson(result: HomeResult) = buildJsonObject {
+        put("shelves", shelfList(result.shelves))
+        put("chips", itemList(result.chips))
+        put("cursor", result.cursor)
+    }
+
+    /** a module that sent nothing usable gave no shelves, never an error */
+    fun homeResultFrom(element: JsonElement): HomeResult {
+        val o = element as? JsonObject ?: return HomeResult(emptyList())
+        return HomeResult(shelvesOf(o["shelves"]), itemsOf(o["chips"]), o.text("cursor"))
+    }
+
+    fun pageToJson(page: PageResult?): JsonElement = if (page == null) JsonNull else buildJsonObject {
+        put("header", buildJsonObject {
+            put("title", page.header.title)
+            put("subtitle", page.header.subtitle)
+            put("art", page.header.art)
+            put("kind", page.header.kind)
+            put("description", page.header.description)
+            put("playable", page.header.playable)
+        })
+        put("shelves", shelfList(page.shelves))
+        put("cursor", page.cursor)
+    }
+
+    fun pageFrom(element: JsonElement): PageResult? {
+        val o = element as? JsonObject ?: return null
+        val h = o.obj("header")
+        val header = PageHeader(
+            title = h.text("title").orEmpty(),
+            subtitle = h.text("subtitle"),
+            art = h.text("art"),
+            kind = h.text("kind") ?: ItemKind.PLAYLIST,
+            description = h.text("description"),
+            playable = h.bool("playable"),
+        )
+        return PageResult(header, shelvesOf(o["shelves"]), o.text("cursor"))
+    }
+
+    fun playableToJson(tracks: List<PlayableTrack>) = JsonArray(
+        tracks.map {
+            buildJsonObject {
+                put("item", itemToJson(it.item))
+                put("track", trackToJson(it.track))
+            }
+        },
+    )
+
+    fun playableFrom(element: JsonElement) = element.objects().map { PlayableTrack(itemFrom(it.obj("item")), trackFrom(it.obj("track"))) }
 
     fun mapToJson(map: Map<String, String>) = JsonObject(map.mapValues { JsonPrimitive(it.value) })
 

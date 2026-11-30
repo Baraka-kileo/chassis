@@ -41,6 +41,8 @@ include(":modules:bridge")
 include(":modules:applemusic")
 include(":modules:monochrome")
 include(":modules:jiosaavn")
+// chassis: a separate small module app that fills Home from outside (the proof and the copy-me example)
+include(":modules:sample-home")
 
 
 // local newpipe extractor

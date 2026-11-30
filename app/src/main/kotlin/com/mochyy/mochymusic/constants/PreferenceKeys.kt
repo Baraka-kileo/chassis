@@ -64,6 +64,9 @@ enum class HomeStyle(val displayName: String) {
 
 val HomeStyleKey = stringPreferencesKey("homeStyle")
 
+/** how each shelf style is drawn, as "style=style" pairs; a look module can set it (LookSetting.SHELF_STYLES) */
+val ShelfStylesKey = stringPreferencesKey("shelfStyles")
+
 // how playlist and album headers are laid out at the top of the page
 enum class PlaylistStyle(val displayName: String) {
     FLOW("Flow"),

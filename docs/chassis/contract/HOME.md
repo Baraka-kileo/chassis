@@ -146,11 +146,28 @@ What the user can do now: open Settings → Modules → **On this phone**. Turn 
 - The app still keeps its own copy of "Most played" for the other parts of Home that use
   it (the shuffle button and the start cards). Those move with the Local shelves later.
 
+### Second batch (also built)
+
+- **The bridge carries shelves, pages and songs** (`Wire.kt`, `ModuleSide.kt`,
+  `BridgedModule.kt`, and the zip wrapper `CodeSkinModule.kt`). Two new tests prove that
+  they cross whole, and that a style or kind "from the future" still arrives.
+- **Taps work for every module** through the Pages and Play blocks
+  ([PAGES.md](PAGES.md)). `LegacyItems` stays only for the built-in "On this phone" module.
+- **Home shelves settings** (Settings → Modules → Arrange Home shelves, file
+  `app/.../ui/blocks/HomeShelvesScreen.kt`): hide a shelf, move it, pick how it's drawn
+  ("Show as"), or reset. Kept by shelf key in `HomeLayout.kt`.
+- **Shelves in the Look system:** a look module can send `shelfStyles`
+  (`"chart=row, list-grid=list"`). The person's pick for one shelf wins over the look, and
+  the look wins over the module (`ShelfLook.kt`).
+- **The module order** for Home is the order on the Modules page, which Mochy already lets
+  people drag.
+- **An outside test module:** `modules/sample-home`, a separate small app with two
+  shelves, a page, songs and a setting. It is also the example to copy.
+
 ### Not done yet
 
-- The bridge (`Wire.kt`) does not carry shelves yet, so zips with their own code and web
-  modules cannot fill Home. Module apps and built-in modules can.
-- Hiding and moving one shelf, and choosing the module order for Home, in Settings.
+- Web modules (the JSON kind) cannot send shelves.
 - The styles `list`, `big-card`, `grid` and `chips` have no drawing of their own yet.
+- "Load more" (`cursor`) is not asked for yet.
 - YouTube's feed: the next step. It is used in 23 places (the TV screen, video rows,
   speed dial, chips, cache), so it gets its own plan.

@@ -744,13 +744,67 @@ echo "built build/neon-night.mochyymodule.zip"</code></pre>
   <li><b>empty shelves are dropped.</b> send what you have; mochy leaves out a shelf with no items.</li>
 </ul>
 
+<h2>What people can change</h2>
+<p>under <b>Settings → Modules → Arrange Home shelves</b>, people see every shelf from every module. they can hide one, move it up or down, and pick how it's drawn (<b>Show as</b>). mochy keeps these choices by your shelf's <code>id</code>, so they stay when your module updates.</p>
+<p>a <a href="#modules-look">look</a> can change how every shelf of a style is drawn, with the look setting <code>shelfStyles</code>: <code>"shelfStyles": "chart=row, list-grid=list"</code>. the person's own pick for one shelf wins over the look, and the look wins over your <code>style</code>.</p>
+
 <h2>What works today</h2>
 <ul>
-  <li>a module app (or a module built into mochy) can fill Home with <code>HomeModule</code>. it needs module api 4; mochy still loads modules made for api 3.</li>
-  <li>not yet: zips with their own code and web modules. their bridge doesn't carry shelves yet.</li>
-  <li>not yet: a tap that opens or plays <i>your</i> item. that needs the Pages and Audio blocks, which come next. for now only mochy's built-in <b>On this phone</b> module (the Most played shelf) can be tapped.</li>
+  <li>a module app, a zip with its own code, or a module built into mochy can fill Home with <code>HomeModule</code>. it needs module api 4; mochy still loads modules made for api 3.</li>
+  <li>taps work for your items: see <a href="#modules-pages-play">pages &amp; play</a>.</li>
+  <li>not yet: web modules (the json kind). they can't send shelves yet.</li>
+  <li>not yet: <code>list</code>, <code>big-card</code>, <code>grid</code> and <code>chips</code> have no drawing of their own, and "load more" (<code>cursor</code>) isn't asked for yet.</li>
 </ul>
-<p>the full plan for this block is in <code>docs/chassis/contract/HOME.md</code>.</p>
+<p>a full working example is <code>modules/sample-home</code> in the chassis code. the plan for this block is in <code>docs/chassis/contract/HOME.md</code>.</p>
+</article>
+
+<article class="page" id="modules-pages-play" data-group="Modules" data-title="Pages &amp; play">
+<h1>Pages &amp; play</h1>
+<p class="sub">open your albums and playlists, and play your songs</p>
+<p>everything your module shows carries a <b>ticket</b> (<code>ItemRef</code>). when someone taps it, mochy gives the ticket back to you. two jobs answer it:</p>
+<div class="tbl"><table>
+<tr><th>job</th><th>you write</th><th>what it's for</th></tr>
+<tr><td><code>PageModule</code></td><td><code>page(ref, cursor)</code> → <code>PageResult</code></td><td>opens a ticket as a page: a header and shelves, in mochy's own page layout</td></tr>
+<tr><td><code>PlayModule</code></td><td><code>tracks(ref)</code> → <code>List&lt;PlayableTrack&gt;</code></td><td>the songs a ticket plays: one for a song, many for an album or a mix</td></tr>
+</table></div>
+<div class="flow"><div>a tap<small>on Home or a page</small></div><i>→</i><div>a song plays<small>your <code>tracks</code></small></div><i>→</i><div>anything else opens<small>your <code>page</code></small></div></div>
+
+<h2>The smallest page and songs</h2>
+<pre><code class="kotlin">override suspend fun page(ref: ItemRef, cursor: String?): PageResult? {
+    if (ref.id != "mix") return null
+    return PageResult(
+        header = PageHeader("My mix", subtitle = "5 songs", playable = true),
+        shelves = listOf(Shelf("songs", "My mix", mySongs, ShelfStyle.LIST)),
+    )
+}
+
+override suspend fun tracks(ref: ItemRef): List&lt;PlayableTrack&gt; =
+    mySongs.filter { ref.id == "mix" || it.ref == ref }
+        .map { PlayableTrack(it, TrackQuery(it.title, listOf(it.subtitle.orEmpty()))) }</code></pre>
+
+<h2>Where the sound comes from</h2>
+<p>you only say which song: a <code>TrackQuery</code> with title, artists and, if you have them, length and isrc. mochy finds the song and plays it from the audio sources the person put first, a hi-res source too. so a module that only knows names still plays in the best quality the person has.</p>
+
+<h2>Be a good neighbour</h2>
+<ul>
+  <li>mochy waits 15 seconds for a page or a song list. after that it says the page isn't available.</li>
+  <li>return <code>null</code> for a ticket you don't know, and an empty list when there's nothing to play.</li>
+  <li>a queue is cut at 100 songs.</li>
+  <li>list every job in <code>adds</code>: <code>setOf(ModuleFeature.Home, ModuleFeature.Pages, ModuleFeature.Play)</code>.</li>
+</ul>
+</article>
+
+<article class="page" id="modules-ai" data-group="Modules" data-title="Build a module with AI">
+<h1>Build a module with AI</h1>
+<p class="sub">give an AI one file and your idea</p>
+<p>the chassis code has a page written for AI coding tools: <code>docs/chassis/BUILD-A-MODULE-WITH-AI.md</code>. it has every shape, every rule, the sample to copy, and a "done when" list.</p>
+<ol>
+  <li>open the file and copy all of it.</li>
+  <li>paste it into your AI tool, then add one sentence: <i>"make a module that puts my top artists on Home"</i>.</li>
+  <li>the AI copies <code>modules/sample-home</code>, fills in your idea, and builds it.</li>
+  <li>install the module app next to a debug build of chassis, then turn it on in <b>Settings → Modules</b>.</li>
+</ol>
+<p>the AI follows the same rules as everyone: no service names in the app, be quick, no secrets in tickets, keep the credit, and no paywalls.</p>
 </article>
 
 <article class="page" id="modules-install" data-group="Modules" data-title="Adding &amp; updating">

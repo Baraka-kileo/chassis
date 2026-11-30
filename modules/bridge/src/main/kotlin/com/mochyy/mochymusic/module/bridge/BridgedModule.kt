@@ -17,7 +17,15 @@ import com.mochyy.mochymusic.module.ModuleChoice
 import com.mochyy.mochymusic.module.ModuleField
 import com.mochyy.mochymusic.module.ModuleFields
 import com.mochyy.mochymusic.module.ModuleHost
+import com.mochyy.mochymusic.module.HomeModule
+import com.mochyy.mochymusic.module.HomeRequest
+import com.mochyy.mochymusic.module.HomeResult
+import com.mochyy.mochymusic.module.ItemRef
 import com.mochyy.mochymusic.module.ModuleItem
+import com.mochyy.mochymusic.module.PageModule
+import com.mochyy.mochymusic.module.PageResult
+import com.mochyy.mochymusic.module.PlayModule
+import com.mochyy.mochymusic.module.PlayableTrack
 import com.mochyy.mochymusic.module.ModuleServer
 import com.mochyy.mochymusic.module.ResolveResult
 import com.mochyy.mochymusic.module.ServerListModule
@@ -46,7 +54,7 @@ import kotlin.io.encoding.Base64
 
 // songs, lyrics, song facts, a look, pictures and settings are always here and only asked for when the module has them; servers and items need a subclass, since the page checks for those by type
 open class BridgedModule private constructor(private val bridge: ModuleBridge, about: Wire.About) :
-    SourceModule, LyricsModule, LookModule, MetadataModule, ModuleArt, ModuleFields {
+    SourceModule, LyricsModule, LookModule, MetadataModule, ModuleArt, ModuleFields, HomeModule, PageModule, PlayModule {
 
     override val info = about.info
     override val adds = about.adds
@@ -88,6 +96,20 @@ open class BridgedModule private constructor(private val bridge: ModuleBridge, a
 
     override suspend fun lyrics(track: TrackQuery): String? =
         (call("lyrics", buildJsonObject { put("track", Wire.trackToJson(track)) }) as? JsonPrimitive)?.contentOrNull
+
+    override suspend fun home(request: HomeRequest): HomeResult =
+        Wire.homeResultFrom(call("home", buildJsonObject { put("request", Wire.homeRequestToJson(request)) }))
+
+    override suspend fun page(ref: ItemRef, cursor: String?): PageResult? =
+        Wire.pageFrom(
+            call("page", buildJsonObject {
+                put("ref", Wire.refToJson(ref))
+                put("cursor", cursor)
+            }),
+        )
+
+    override suspend fun tracks(ref: ItemRef): List<PlayableTrack> =
+        Wire.playableFrom(call("tracks", buildJsonObject { put("ref", Wire.refToJson(ref)) }))
 
     override suspend fun metadata(track: TrackQuery): TrackMetadata? =
         Wire.metadataFrom(call("metadata", buildJsonObject { put("track", Wire.trackToJson(track)) }))

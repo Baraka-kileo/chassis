@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- words for the blocks: a module's page and the Home shelves settings -->
+<resources>
+    <string name="block_nothing_to_play">Couldn\'t find these songs to play</string>
+    <string name="block_page_unavailable">This page isn\'t available. Its module may be off or offline.</string>
+    <string name="block_page_search">Search in %1$s</string>
+    <string name="block_n_items">%1$d items</string>
+    <string name="home_shelves_title">Home shelves</string>
+    <string name="home_shelves_about">Show, hide and reorder the shelves your modules put on Home. Your choices stay when a module updates.</string>
+    <string name="home_shelves_empty">No module puts shelves on Home right now. Turn one on in Modules.</string>
+    <string name="home_shelves_from">From %1$s</string>
+    <string name="home_shelves_up">Move up</string>
+    <string name="home_shelves_down">Move down</string>
+    <string name="home_shelves_reset">Reset to each module\'s order</string>
+    <string name="home_shelves_entry">Arrange Home shelves</string>
+    <string name="home_shelves_show_as">Show as: %1$s</string>
+    <string name="home_shelves_auto">auto (%1$s)</string>
+</resources>

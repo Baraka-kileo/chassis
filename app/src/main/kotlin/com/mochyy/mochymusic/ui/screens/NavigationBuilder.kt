@@ -566,6 +566,20 @@ fun NavGraphBuilder.navigationBuilder(
         com.mochyy.mochymusic.ui.screens.audiolab.AudioPassScreen(navController = navController)
     }
 
+    // the block screens: any module's page, and the Home shelves settings
+    composable(
+        route = com.mochyy.mochymusic.ui.blocks.BlockRoutes.Page,
+        arguments = listOf(
+            navArgument("moduleId") { type = NavType.StringType },
+            navArgument("refId") { type = NavType.StringType },
+        ),
+    ) {
+        com.mochyy.mochymusic.ui.blocks.BlockPageScreen(navController = navController, snackbarHostState = snackbarHostState)
+    }
+    composable(com.mochyy.mochymusic.ui.blocks.BlockRoutes.HomeShelves) {
+        com.mochyy.mochymusic.ui.blocks.HomeShelvesScreen(navController = navController)
+    }
+
     composable(com.mochyy.mochymusic.ui.screens.settings.modules.ModulesRoute) {
         com.mochyy.mochymusic.ui.screens.settings.modules.ModulesScreen(navController = navController)
     }

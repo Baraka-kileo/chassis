@@ -213,4 +213,42 @@ class BridgeTest {
         assertTrue(module.fields.isEmpty())
         assertEquals(null, module.icon)
     }
+
+    @Test
+    fun shelvesPagesAndSongsCrossTheBridgeWhole() = runBlocking {
+        val (module, _) = open(FakeShelfModule::class.java.name)
+        assertEquals(setOf(ModuleFeature.Home, ModuleFeature.Pages, ModuleFeature.Play), module.adds)
+
+        val home = module.home(com.mochyy.mochymusic.module.HomeRequest())
+        val shelf = home.shelves.single()
+        assertEquals("New for you", shelf.title)
+        assertEquals("chart", shelf.style)
+        assertEquals(com.mochyy.mochymusic.module.ItemRef("shelves", "all-new"), shelf.more)
+        val item = shelf.items.single()
+        assertEquals("Espresso", item.title)
+        assertEquals(175_000L, item.durationMs)
+        assertTrue(item.playable)
+        assertEquals("page-2", home.cursor)
+        assertEquals(null, module.home(com.mochyy.mochymusic.module.HomeRequest(cursor = "page-2")).cursor)
+
+        val page = module.page(shelf.more!!, null)!!
+        assertEquals("New for you", page.header.title)
+        assertTrue(page.header.playable)
+        assertEquals("list", page.shelves.single().style)
+        assertEquals(null, module.page(com.mochyy.mochymusic.module.ItemRef("shelves", "nothing"), null))
+
+        val tracks = module.tracks(item.ref)
+        assertEquals("Espresso", tracks.single().track.title)
+        assertEquals(listOf("Sabrina Carpenter"), tracks.single().track.artists)
+    }
+
+    @Test
+    fun aShelfWithAStyleOrKindFromTheFutureStillArrives() {
+        val o = Json.parseToJsonElement("""{"shelves":[{"id":"x","title":"X","style":"carousel-3d","items":[{"ref":{"moduleId":"m","id":"1"},"kind":"hologram","title":"T"}]}],"later":true}""")
+        val result = Wire.homeResultFrom(o)
+        assertEquals("carousel-3d", result.shelves.single().style)
+        assertEquals("hologram", result.shelves.single().items.single().kind)
+        // and a broken answer is no shelves, never a crash
+        assertTrue(Wire.homeResultFrom(Json.parseToJsonElement("[1,2]")).shelves.isEmpty())
+    }
 }
