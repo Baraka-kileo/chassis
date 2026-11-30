@@ -6,6 +6,7 @@ import com.mochyy.mochymusic.module.AccountState
 import com.mochyy.mochymusic.module.DiagnosticStep
 import com.mochyy.mochymusic.module.FieldKind
 import com.mochyy.mochymusic.module.HomeRequest
+import com.mochyy.mochymusic.module.SearchRequest
 import com.mochyy.mochymusic.module.HomeResult
 import com.mochyy.mochymusic.module.HttpRequest
 import com.mochyy.mochymusic.module.Item
@@ -479,6 +480,14 @@ internal object Wire {
     }
 
     fun homeRequestFrom(o: JsonObject) = HomeRequest(o.text("chip"), o.text("cursor"))
+
+    fun searchRequestToJson(request: SearchRequest) = buildJsonObject {
+        put("query", request.query)
+        put("chip", request.chip)
+        put("cursor", request.cursor)
+    }
+
+    fun searchRequestFrom(o: JsonObject) = SearchRequest(o.text("query").orEmpty(), o.text("chip"), o.text("cursor"))
 
     fun homeResultToJson(result: HomeResult) = buildJsonObject {
         put("shelves", shelfList(result.shelves))

@@ -2,6 +2,10 @@
 
 package com.mochyy.mochymusic.ui.screens.search
 
+import com.mochyy.mochymusic.ui.blocks.BlockRoutes
+import com.mochyy.mochymusic.ui.blocks.BlockShelfView
+import com.mochyy.mochymusic.ui.blocks.rememberBlocks
+import com.mochyy.mochymusic.ui.blocks.rememberTicketTap
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -190,6 +194,10 @@ fun OnlineSearchResult(
         }
     }
 
+    val openTicket = rememberTicketTap(navController)
+    val blocks = rememberBlocks()
+    val moduleName: (String) -> String = { blocks.searchBlock().moduleName(it) }
+
     val recentContext = androidx.compose.ui.platform.LocalContext.current
     val onItemClick: (YTItem) -> Unit = { item ->
         // kept for the search page's recent searches
@@ -256,6 +264,19 @@ fun OnlineSearchResult(
                 ),
             ) {
                 if (searchFilter == null) {
+
+                    // shelves from the modules that search (Search block), first: the person turned them on
+                    viewModel.moduleShelves.forEachIndexed { index, placed ->
+                        item(key = "block_shelf_${index}_${placed.key}", contentType = "blockShelf") {
+                            BlockShelfView(
+                                shelf = placed.shelf,
+                                onTap = openTicket,
+                                onMore = placed.shelf.more?.let { more -> { navController.navigate(BlockRoutes.page(more)) } },
+                                caption = moduleName(placed.moduleId),
+                            )
+                            Spacer(modifier = Modifier.height(18.dp))
+                        }
+                    }
 
                     val page = summary
                     if (page == null) {

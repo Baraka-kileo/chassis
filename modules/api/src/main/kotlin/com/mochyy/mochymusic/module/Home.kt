@@ -1,5 +1,5 @@
 // the Home block: the shapes a module uses to put shelves on the start screen. The same item and
-// shelf shapes serve Search, pages and Library later. Added in module api 4 (docs/chassis/contract/HOME.md)
+// shelf shapes serve Search, pages and Library later. Added by chassis as an optional job, no api bump (docs/chassis/contract/HOME.md)
 
 package com.mochyy.mochymusic.module
 

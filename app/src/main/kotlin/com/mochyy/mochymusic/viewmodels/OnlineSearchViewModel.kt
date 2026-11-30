@@ -15,6 +15,8 @@ import com.music.innertube.models.filterExplicit
 import com.music.innertube.models.filterVideoSongs
 import com.music.innertube.models.filterYoutubeShorts
 import com.music.innertube.pages.SearchSummaryPage
+import com.mochyy.mochymusic.blocks.PlacedShelf
+import com.mochyy.mochymusic.blocks.SearchBlock
 import com.mochyy.mochymusic.constants.HideExplicitKey
 import com.mochyy.mochymusic.constants.HideVideoSongsKey
 import com.mochyy.mochymusic.constants.HideYoutubeShortsKey
@@ -34,14 +36,28 @@ class OnlineSearchViewModel
 constructor(
     @ApplicationContext val context: Context,
     savedStateHandle: SavedStateHandle,
+    private val searchBlock: SearchBlock,
 ) : ViewModel() {
     // navigation already decoded it, decoding again turned a typed + into a space
     val query = savedStateHandle.get<String>("query").orEmpty()
     val filter = MutableStateFlow<YouTube.SearchFilter?>(null)
     var summaryPage by mutableStateOf<SearchSummaryPage?>(null)
+
+    /** what the modules that search found (Search block), shown over the built-in results */
+    var moduleShelves by mutableStateOf<List<PlacedShelf>>(emptyList())
+        private set
     val viewStateMap = mutableStateMapOf<String, ItemsPage?>()
 
     init {
+        // asked next to the built-in search, so a slow module never holds those results up
+        viewModelScope.launch {
+            if (!searchBlock.any) return@launch
+            val hideExplicit = context.dataStore.get(HideExplicitKey, false)
+            moduleShelves = searchBlock.search(query).mapNotNull { placed ->
+                val items = if (hideExplicit) placed.shelf.items.filterNot { it.explicit } else placed.shelf.items
+                items.takeIf { it.isNotEmpty() }?.let { placed.copy(shelf = placed.shelf.copy(items = it)) }
+            }
+        }
         viewModelScope.launch {
             filter.collect { filter ->
                 if (filter == null) {

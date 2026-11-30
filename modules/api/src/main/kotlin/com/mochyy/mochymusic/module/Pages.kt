@@ -1,5 +1,5 @@
 // the Pages and Play blocks: open a ticket as a page, and turn a ticket into songs to play. Added in
-// module api 4 next to Home (docs/chassis/contract/PAGES.md)
+// chassis jobs next to Home, optional, no api bump (docs/chassis/contract/PAGES.md)
 
 package com.mochyy.mochymusic.module
 

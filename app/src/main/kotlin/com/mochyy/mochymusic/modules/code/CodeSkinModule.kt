@@ -42,7 +42,7 @@ internal class CodeSkinModule private constructor(
     files: File?,
     nativeDir: File?,
 ) : SourceModule, LyricsModule, LookModule, MetadataModule, ModuleArt, ModuleFields, SkinSource, FieldRanges, AudioModule, AutoCloseable,
-    com.mochyy.mochymusic.module.HomeModule, com.mochyy.mochymusic.module.PageModule, com.mochyy.mochymusic.module.PlayModule {
+    com.mochyy.mochymusic.module.HomeModule, com.mochyy.mochymusic.module.PageModule, com.mochyy.mochymusic.module.PlayModule, com.mochyy.mochymusic.module.SearchModule {
 
     override val info: ModuleInfo get() = inner.info
 
@@ -107,6 +107,8 @@ internal class CodeSkinModule private constructor(
 
     // the zip's own code fills Home, opens pages and plays tickets; the wrapper only passes them through
     override suspend fun home(request: com.mochyy.mochymusic.module.HomeRequest) = inner.home(request)
+
+    override suspend fun search(request: com.mochyy.mochymusic.module.SearchRequest) = inner.search(request)
 
     override suspend fun page(ref: com.mochyy.mochymusic.module.ItemRef, cursor: String?) = inner.page(ref, cursor)
 

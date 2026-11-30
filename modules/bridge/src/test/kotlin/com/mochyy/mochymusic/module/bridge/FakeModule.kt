@@ -142,9 +142,9 @@ class FakeRichModule : MetadataModule, ModuleFields, ModuleArt, ItemListModule {
 
 
 // a module that fills Home, opens its own pages and plays its own tickets, all through the bridge
-class FakeShelfModule : com.mochyy.mochymusic.module.HomeModule, com.mochyy.mochymusic.module.PageModule, com.mochyy.mochymusic.module.PlayModule {
-    override val info = ModuleInfo("shelves", "Shelves", "1.0", "Fills Home", apiVersion = 4)
-    override val adds = setOf(ModuleFeature.Home, ModuleFeature.Pages, ModuleFeature.Play)
+class FakeShelfModule : com.mochyy.mochymusic.module.HomeModule, com.mochyy.mochymusic.module.PageModule, com.mochyy.mochymusic.module.PlayModule, com.mochyy.mochymusic.module.SearchModule {
+    override val info = ModuleInfo("shelves", "Shelves", "1.0", "Fills Home")
+    override val adds = setOf(ModuleFeature.Home, ModuleFeature.Pages, ModuleFeature.Play, ModuleFeature.Search)
     override fun attach(host: ModuleHost) = Unit
 
     private val song = com.mochyy.mochymusic.module.Item(
@@ -160,6 +160,10 @@ class FakeShelfModule : com.mochyy.mochymusic.module.HomeModule, com.mochyy.moch
             ),
         ),
         cursor = if (request.cursor == null) "page-2" else null,
+    )
+
+    override suspend fun search(request: com.mochyy.mochymusic.module.SearchRequest) = com.mochyy.mochymusic.module.HomeResult(
+        shelves = if (request.query.contains("espresso", ignoreCase = true)) listOf(com.mochyy.mochymusic.module.Shelf("songs", "Songs", listOf(song), "list")) else emptyList(),
     )
 
     override suspend fun page(ref: com.mochyy.mochymusic.module.ItemRef, cursor: String?) =

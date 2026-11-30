@@ -829,6 +829,9 @@ sealed interface PageBackground {
 }
 
 @Immutable
+/** where a shelves block's shelves come from */
+enum class ShelvesFrom { Home, Page, Search }
+
 sealed interface PageBlock {
     data class Heading(val text: String) : PageBlock
     data class Paragraph(val text: String) : PageBlock
@@ -1009,6 +1012,23 @@ sealed interface PageBlock {
         val placeholder: String? = null,
         val glass: Float? = null,
         val corner: Dp = 24.dp,
+    ) : PageBlock
+    /**
+     * shelves the blocks give (a chassis block): every module's Home shelves in the person's order,
+     * one module page's shelves, or every module's answer to a search. [modules] keeps only those
+     * modules, [shelves] only those shelf ids; [query] may hold placeholders like {nowArtist}
+     */
+    data class Shelves(
+        val from: ShelvesFrom = ShelvesFrom.Home,
+        val module: String? = null,
+        val id: String? = null,
+        val query: String? = null,
+        val modules: List<String> = emptyList(),
+        val shelves: List<String> = emptyList(),
+        val limit: Int = 12,
+        val lines: Int = 6,
+        val captions: Boolean = false,
+        val empty: String? = null,
     ) : PageBlock
     /** pinned speed dial tiles (songs, albums, artists, playlists) from the user's library */
     data class SpeedDial(

@@ -217,7 +217,7 @@ class BridgeTest {
     @Test
     fun shelvesPagesAndSongsCrossTheBridgeWhole() = runBlocking {
         val (module, _) = open(FakeShelfModule::class.java.name)
-        assertEquals(setOf(ModuleFeature.Home, ModuleFeature.Pages, ModuleFeature.Play), module.adds)
+        assertEquals(setOf(ModuleFeature.Home, ModuleFeature.Pages, ModuleFeature.Play, ModuleFeature.Search), module.adds)
 
         val home = module.home(com.mochyy.mochymusic.module.HomeRequest())
         val shelf = home.shelves.single()
@@ -236,6 +236,10 @@ class BridgeTest {
         assertTrue(page.header.playable)
         assertEquals("list", page.shelves.single().style)
         assertEquals(null, module.page(com.mochyy.mochymusic.module.ItemRef("shelves", "nothing"), null))
+
+        val found = module.search(com.mochyy.mochymusic.module.SearchRequest("espresso"))
+        assertEquals("Espresso", found.shelves.single().items.single().title)
+        assertTrue(module.search(com.mochyy.mochymusic.module.SearchRequest("nothing here")).shelves.isEmpty())
 
         val tracks = module.tracks(item.ref)
         assertEquals("Espresso", tracks.single().track.title)

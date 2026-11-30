@@ -14,6 +14,8 @@ import com.mochyy.mochymusic.module.HttpRequest
 import com.mochyy.mochymusic.module.ItemRef
 import com.mochyy.mochymusic.module.PageModule
 import com.mochyy.mochymusic.module.PageResult
+import com.mochyy.mochymusic.module.SearchModule
+import com.mochyy.mochymusic.module.SearchRequest
 import com.mochyy.mochymusic.module.PlayModule
 import com.mochyy.mochymusic.module.PlayableTrack
 import com.mochyy.mochymusic.module.bridge.BlockJson
@@ -63,7 +65,7 @@ internal class WebModule(
     // the pictures and fonts a zip brought, when it came as one
     files: File? = null,
 ) : SourceModule, LyricsModule, LookModule, MetadataModule, ModuleArt, ModuleFields, SkinSource, FieldRanges,
-    HomeModule, PageModule, PlayModule {
+    HomeModule, PageModule, PlayModule, SearchModule {
 
     private val siteName = runCatching { URI(base).host }.getOrNull().orEmpty()
 
@@ -91,6 +93,7 @@ internal class WebModule(
         if (manifest.hasLyrics) add(ModuleFeature.Lyrics)
         if (manifest.hasMetadata) add(ModuleFeature.Metadata)
         if (manifest.hasHome) add(ModuleFeature.Home)
+        if (manifest.hasFind) add(ModuleFeature.Search)
         if (manifest.hasPages) add(ModuleFeature.Pages)
         if (manifest.hasTracks) add(ModuleFeature.Play)
         if (manifest.look.isNotEmpty() || skin != null || manifest.settings.any { it.changesLook }) add(ModuleFeature.Look)
@@ -394,6 +397,18 @@ internal class WebModule(
             request.chip?.let { add("chip=${enc(it)}") }
         }
         val text = getText("home", params) ?: return HomeResult(emptyList())
+        return BlockJson.home(text, info.id, ::safeArt)
+    }
+
+    override suspend fun search(request: SearchRequest): HomeResult {
+        if (ModuleFeature.Search !in adds) return HomeResult(emptyList())
+        val params = buildList {
+            add("q=${enc(request.query)}")
+            request.cursor?.let { add("cursor=${enc(it)}") }
+            request.chip?.let { add("chip=${enc(it)}") }
+        }
+        // the same answer as home: shelves, and if it has them chips and a cursor
+        val text = getText("find", params) ?: return HomeResult(emptyList())
         return BlockJson.home(text, info.id, ::safeArt)
     }
 

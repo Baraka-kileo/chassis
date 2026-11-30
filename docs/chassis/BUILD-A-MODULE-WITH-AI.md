@@ -194,5 +194,5 @@ And three rules from the project:
 
 The app only runs Kotlin modules that are signed with the same key as the app. So this is
 for people who build Chassis from its code. Implement `HomeModule`, `PageModule` and
-`PlayModule` from `com.mochyy.mochymusic.module` (module api 4). The full example is
+`PlayModule` from `com.mochyy.mochymusic.module` (module api 3, the jobs are optional). The full example is
 `modules/sample-home` in the Chassis repository.

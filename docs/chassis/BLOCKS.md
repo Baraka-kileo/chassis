@@ -53,7 +53,7 @@ queue that plays after a song.
 | Menus | the actions in a long-press menu | Fixed |
 
 Bold "Module" means the block was already in Mochy's contract. Bold "Block" means Chassis
-added it (module api 4). The rest is new work.
+added it as an optional job (module api stays 3). The rest is new work.
 
 **Hi-res audio** is the Audio source block's job. A source module can already send lossless
 streams with their codec and sample rate, and the person orders the sources. Every other

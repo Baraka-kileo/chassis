@@ -432,6 +432,31 @@ internal object SkinParser {
             glass = pageGlass(o),
             corner = (o.float("corner") ?: 24f).coerceIn(0f, 40f).dp,
         )
+        "shelves", "moduleshelves" -> {
+            val from = when (o.string("from")?.lowercase()) {
+                "page" -> ShelvesFrom.Page
+                "search" -> ShelvesFrom.Search
+                else -> ShelvesFrom.Home
+            }
+            fun ids(key: String) = (o[key] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.trim()?.take(80) }
+                .filter { it.isNotEmpty() }.take(20)
+            val module = o.string("module")?.trim()?.take(80)?.takeIf { it.isNotEmpty() }
+            val id = o.string("id")?.trim()?.take(200)?.takeIf { it.isNotEmpty() }
+            val query = o.string("query")?.trim()?.take(120)?.takeIf { it.isNotEmpty() }
+            // a page needs its module and ticket, a search its words; without them there's nothing to show
+            if ((from == ShelvesFrom.Page && (module == null || id == null)) || (from == ShelvesFrom.Search && query == null)) {
+                null
+            } else {
+                PageBlock.Shelves(
+                    from = from, module = module, id = id, query = query,
+                    modules = ids("modules"), shelves = ids("shelves"),
+                    limit = (o.float("limit")?.toInt() ?: 12).coerceIn(1, 30),
+                    lines = (o.float("lines")?.toInt() ?: 6).coerceIn(1, 30),
+                    captions = o.bool("captions") ?: false,
+                    empty = o.string("empty")?.take(80),
+                )
+            }
+        }
         "speeddial", "pinned", "quickpicks" -> PageBlock.SpeedDial(
             layout = SkinExtrasParser.mediaListLayout(o.string("layout"), default = MediaListLayout.Grid),
             columns = (o.float("columns")?.toInt() ?: 3).coerceIn(2, 4),

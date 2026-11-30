@@ -377,6 +377,7 @@ private fun PageSingleBlock(block: PageBlock, page: PageContext, glass: GlassSta
         is PageBlock.ModuleSettingsPages -> PageModuleSettingsPagesBlock(block, page)
         is PageBlock.SearchBar -> PageSearchBarBlock(block, page, glass)
         is PageBlock.SpeedDial -> PageSpeedDialBlock(block, page)
+        is PageBlock.Shelves -> PageShelvesBlock(block, page)
         is PageBlock.Stats -> PageStatsBlock(block, glass)
         is PageBlock.Tabs -> PageTabsBlock(block, page, glass)
         is PageBlock.Cover, is PageBlock.Control, is PageBlock.Player, PageBlock.Styles -> PageLiveBlock(block, page)

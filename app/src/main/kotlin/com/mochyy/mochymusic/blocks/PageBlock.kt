@@ -29,6 +29,10 @@ class PageBlock @Inject constructor(
     private fun owner(ref: ItemRef, feature: ModuleFeature): ModuleEntry? =
         registry.entries.value.firstOrNull { it.id == ref.moduleId && it.active && it.adds(feature) }
 
+    /** the id of the module that's on and does Pages, for the id a page writer used ("my-shelves" finds "web.my-shelves") */
+    fun moduleIdFor(written: String): String? =
+        registry.entries.value.firstOrNull { it.active && it.adds(ModuleFeature.Pages) && moduleMatches(it.id, written) }?.id
+
     /** true when the ticket's module can open it as a page */
     fun opens(ref: ItemRef): Boolean = owner(ref, ModuleFeature.Pages)?.module is PageModule
 

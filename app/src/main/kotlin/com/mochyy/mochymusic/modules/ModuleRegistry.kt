@@ -452,6 +452,7 @@ class ModuleRegistry @Inject constructor(
             if (manifest.changesLook) add(ModuleFeature.Look)
             if (manifest.bringsAudio) add(ModuleFeature.AudioProcessor)
             if (manifest.hasHome) add(ModuleFeature.Home)
+            if (manifest.hasFind) add(ModuleFeature.Search)
             if (manifest.hasPages) add(ModuleFeature.Pages)
             if (manifest.hasTracks) add(ModuleFeature.Play)
         }

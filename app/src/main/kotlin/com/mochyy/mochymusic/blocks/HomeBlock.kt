@@ -9,16 +9,9 @@ import com.mochyy.mochymusic.module.ItemRef
 import com.mochyy.mochymusic.module.ModuleFeature
 import com.mochyy.mochymusic.module.Shelf
 import com.mochyy.mochymusic.modules.ModuleRegistry
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -66,22 +59,8 @@ class HomeBlock @Inject constructor(
     /** every shelf, the hidden ones too, in the person's order: for the Home shelves settings */
     suspend fun loadAll(): List<PlacedShelf> = layout.arrange(ask(HomeRequest()), withHidden = true)
 
-    private suspend fun ask(request: HomeRequest): List<PlacedShelf> = withContext(Dispatchers.IO) {
-        coroutineScope {
-            fillers().map { module ->
-                async {
-                    val result = withTimeoutOrNull(TimeoutMs) {
-                        runCatching { module.home(request) }
-                            .onFailure { Timber.tag(Tag).w(it, "Home from ${module.info.id} failed") }
-                            .getOrNull()
-                    }
-                    result?.shelves.orEmpty()
-                        .filter { it.items.isNotEmpty() }
-                        .map { PlacedShelf(module.info.id, it.ownedBy(module.info.id)) }
-                }
-            }.awaitAll().flatten().distinctBy { it.key }
-        }
-    }
+    private suspend fun ask(request: HomeRequest): List<PlacedShelf> =
+        askForShelves(fillers(), TimeoutMs, Tag) { it.home(request) }
 
     /** TEMPORARY, see [LegacyItems]: the app's old object behind a ticket */
     fun legacyItem(ref: ItemRef): Any? = (registry.module(ref.moduleId) as? LegacyItems)?.legacyItem(ref)

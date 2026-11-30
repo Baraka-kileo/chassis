@@ -4,9 +4,12 @@ package com.mochyy.mochymusic.module
 
 import java.io.File
 
-const val MODULE_API_VERSION = 4
+// chassis's block jobs (Home, Pages, Play, Search) are new optional interfaces and new ModuleFeature
+// values, which by the rules in docs/notes/modules.md need no bump. so this stays 3: mochy 9 already
+// spends "4" on its catalog packs, and one number must not mean two contracts
+const val MODULE_API_VERSION = 3
 
-/** the oldest api version mochy still loads: each version since only added things, so older modules keep working */
+/** the oldest api version mochy still loads */
 const val MIN_MODULE_API_VERSION = 3
 
 /** true for a module made for an api version this mochy can run */
@@ -26,7 +29,7 @@ data class ModuleInfo(
 )
 
 /** what a module brings to mochy, one module can bring several; AudioProcessor is effects for the mixer, listed in the manifest's "audio" */
-enum class ModuleFeature { AudioSource, Lyrics, Look, Metadata, AudioProcessor, Home, Pages, Play }
+enum class ModuleFeature { AudioSource, Lyrics, Look, Metadata, AudioProcessor, Home, Pages, Play, Search }
 
 /** a module's own pictures: a square icon for its row and a wide banner over its page, each a link or a file path; null keeps mochy's own */
 interface ModuleArt : MochyModule {
@@ -382,6 +385,6 @@ object LookSetting {
     const val IPOD_WHEEL = "ipodWheelColor"
     /** the glass of the nav bar and mini player: FROSTED, or MODULE for the glass shader the look brings */
     const val BOTTOM_BAR = "bottomBar"
-    /** how each shelf style is drawn, as "style=style" pairs: "chart=row, list-grid=list". A style left out keeps its own drawing (module api 4) */
+    /** how each shelf style is drawn, as "style=style" pairs: "chart=row, list-grid=list". A style left out keeps its own drawing (a chassis addition) */
     const val SHELF_STYLES = "shelfStyles"
 }

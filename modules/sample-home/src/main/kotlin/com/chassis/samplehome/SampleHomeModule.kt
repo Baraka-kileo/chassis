@@ -1,4 +1,4 @@
-// The whole sample module: two Home shelves, one page, songs to play and one setting. Copy this file
+// The whole sample module: two Home shelves, search, one page, songs to play and one setting. Copy this file
 // to start your own module; every part is explained in the builder wiki ("Home shelves").
 
 package com.chassis.samplehome
@@ -23,6 +23,8 @@ import com.mochyy.mochymusic.module.PageModule
 import com.mochyy.mochymusic.module.PageResult
 import com.mochyy.mochymusic.module.PlayModule
 import com.mochyy.mochymusic.module.PlayableTrack
+import com.mochyy.mochymusic.module.SearchModule
+import com.mochyy.mochymusic.module.SearchRequest
 import com.mochyy.mochymusic.module.Shelf
 import com.mochyy.mochymusic.module.ShelfStyle
 import com.mochyy.mochymusic.module.TrackQuery
@@ -32,7 +34,7 @@ class SampleHomeService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 }
 
-class SampleHomeModule : HomeModule, PageModule, PlayModule, ModuleFields {
+class SampleHomeModule : HomeModule, SearchModule, PageModule, PlayModule, ModuleFields {
 
     override val info = ModuleInfo(
         id = Id,
@@ -42,7 +44,7 @@ class SampleHomeModule : HomeModule, PageModule, PlayModule, ModuleFields {
     )
 
     // a module that does several jobs lists all of them
-    override val adds = setOf(ModuleFeature.Home, ModuleFeature.Pages, ModuleFeature.Play)
+    override val adds = setOf(ModuleFeature.Home, ModuleFeature.Search, ModuleFeature.Pages, ModuleFeature.Play)
 
     override fun attach(host: ModuleHost) {}
 
@@ -92,6 +94,15 @@ class SampleHomeModule : HomeModule, PageModule, PlayModule, ModuleFields {
             if (values[ShowMix] != "false") add(Shelf(id = "mixes", title = "Sample mixes", items = listOf(mix), style = ShelfStyle.ROW))
         }
         return HomeResult(shelves)
+    }
+
+    // ---- Search: the same shelves, for what someone typed ----
+
+    override suspend fun search(request: SearchRequest): HomeResult {
+        val words = request.query.lowercase().split(' ').filter { it.isNotBlank() }
+        val found = songs.filter { song -> words.all { "${song.title} ${song.artist}".lowercase().contains(it) } }
+        if (found.isEmpty()) return HomeResult(emptyList())
+        return HomeResult(listOf(Shelf(id = "songs", title = "From the sample", items = found.map { it.item() }, style = ShelfStyle.LIST)))
     }
 
     // ---- Pages: what a ticket opens ----
