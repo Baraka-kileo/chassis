@@ -325,6 +325,8 @@ private fun LazyListScope.libraryAllTab(
     // A completely empty library gets one honest message instead of four zero-count cards.
     if (songs.isEmpty() && albums == 0 && artists == 0 && playlists == 0 && pinnedItems.isEmpty()) {
         item(key = "empty") { LibraryEmptyState(text = stringResource(R.string.library_empty_import)) }
+        // what's saved on a module's service still shows: with only a service, that's the whole library
+        item(key = "module_library") { com.mochyy.mochymusic.ui.blocks.ModuleLibraryShelves(navController) }
         return
     }
 
@@ -407,6 +409,9 @@ private fun LazyListScope.libraryAllTab(
             )
         }
     }
+
+    // what the person saved on their modules' services (the Library block), under their own music
+    item(key = "module_library") { com.mochyy.mochymusic.ui.blocks.ModuleLibraryShelves(navController) }
 }
 
 /**

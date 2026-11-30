@@ -16,6 +16,9 @@ import com.mochyy.mochymusic.module.PlayableTrack
 import com.mochyy.mochymusic.module.TrackQuery
 import com.mochyy.mochymusic.modules.ModuleEntry
 import com.mochyy.mochymusic.modules.ModuleRegistry
+import com.mochyy.mochymusic.playback.queues.BlockRadioQueue
+import com.mochyy.mochymusic.playback.queues.ListQueue
+import com.mochyy.mochymusic.playback.queues.Queue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -27,6 +30,7 @@ import javax.inject.Singleton
 class PageBlock @Inject constructor(
     private val registry: ModuleRegistry,
     private val matching: MatchingBlock,
+    private val radio: RadioBlock,
     private val layout: HomeLayout,
 ) {
     /** the module behind a ticket, only while it's on and does [feature] */
@@ -61,6 +65,21 @@ class PageBlock @Inject constructor(
 
     /** the songs a ticket plays, ready for the player; empty when none could be found */
     suspend fun mediaItems(ref: ItemRef): List<MediaItem> = matching.mediaItems(tracks(ref))
+
+    /**
+     * A ticket's songs as a queue that keeps going with a radio once they run out (the Radio block:
+     * the ticket's own module first). Null when none of its songs could be found.
+     */
+    suspend fun queue(ref: ItemRef, title: String, shuffled: Boolean = false): Queue? {
+        val tracks = tracks(ref).let { if (shuffled) it.shuffled() else it }
+        val songs = matching.mediaItems(tracks)
+        if (songs.isEmpty()) return null
+        val seed = tracks.last()
+        val station = radio.radioFor(ref.moduleId) ?: return ListQueue(title = title, items = songs)
+        return BlockRadioQueue(title, songs) { cursor ->
+            radio.next(station, seed, cursor)?.let { result -> matching.mediaItems(result.tracks) to result.cursor }
+        }
+    }
 
     /** covers found for items that came without one, by ticket */
     private val covers = LruCache<String, String>(MaxCovers)

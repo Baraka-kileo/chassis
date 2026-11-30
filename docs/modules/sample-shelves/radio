@@ -1,0 +1,22 @@
+{
+  "tracks": [
+    {
+      "id": "r1",
+      "title": "Dancing Queen",
+      "artist": "ABBA",
+      "duration": 231
+    },
+    {
+      "id": "r2",
+      "title": "Mr. Brightside",
+      "artist": "The Killers",
+      "duration": 222
+    },
+    {
+      "id": "r3",
+      "title": "Shape of You",
+      "artist": "Ed Sheeran",
+      "duration": 234
+    }
+  ]
+}

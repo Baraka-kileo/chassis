@@ -4,6 +4,8 @@ package com.mochyy.mochymusic.module.bridge
 
 import com.mochyy.mochymusic.module.HomeModule
 import com.mochyy.mochymusic.module.SearchModule
+import com.mochyy.mochymusic.module.LibraryModule
+import com.mochyy.mochymusic.module.RadioModule
 import com.mochyy.mochymusic.module.HttpRequest
 import com.mochyy.mochymusic.module.HttpResponse
 import com.mochyy.mochymusic.module.ItemListModule
@@ -115,6 +117,8 @@ class ModuleSide : ModuleBridge, SurfaceBridge {
         "lyrics" -> JsonPrimitive((module as LyricsModule).lyrics(Wire.trackFrom(args.obj("track"))))
         "metadata" -> Wire.metadataToJson((module as? MetadataModule)?.metadata(Wire.trackFrom(args.obj("track"))))
         "home" -> Wire.homeResultToJson((module as HomeModule).home(Wire.homeRequestFrom(args.obj("request"))))
+        "libraryShelves" -> Wire.homeResultToJson((module as LibraryModule).library(Wire.libraryRequestFrom(args.obj("request"))))
+        "radio" -> Wire.radioResultToJson((module as RadioModule).radio(Wire.radioRequestFrom(args.obj("request"))))
         "searchShelves" -> Wire.homeResultToJson((module as SearchModule).search(Wire.searchRequestFrom(args.obj("request"))))
         "page" -> Wire.pageToJson((module as PageModule).page(Wire.refFrom(args.obj("ref")), args.text("cursor")))
         "tracks" -> Wire.playableToJson((module as PlayModule).tracks(Wire.refFrom(args.obj("ref"))))

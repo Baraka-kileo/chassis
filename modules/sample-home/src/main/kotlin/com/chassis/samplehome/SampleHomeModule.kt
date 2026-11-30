@@ -28,23 +28,28 @@ import com.mochyy.mochymusic.module.SearchRequest
 import com.mochyy.mochymusic.module.Shelf
 import com.mochyy.mochymusic.module.ShelfStyle
 import com.mochyy.mochymusic.module.TrackQuery
+import com.mochyy.mochymusic.module.LibraryModule
+import com.mochyy.mochymusic.module.LibraryRequest
+import com.mochyy.mochymusic.module.RadioModule
+import com.mochyy.mochymusic.module.RadioRequest
+import com.mochyy.mochymusic.module.RadioResult
 
 /** the app finds the module through this service in the manifest; it never runs */
 class SampleHomeService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 }
 
-class SampleHomeModule : HomeModule, SearchModule, PageModule, PlayModule, ModuleFields {
+class SampleHomeModule : HomeModule, SearchModule, PageModule, PlayModule, LibraryModule, RadioModule, ModuleFields {
 
     override val info = ModuleInfo(
         id = Id,
         name = "Sample shelves",
         version = "1.0",
-        description = "A test module from outside the app: two Home shelves, a page and songs to play.",
+        description = "A test module from outside the app: Home shelves, search, a page, a library and a radio.",
     )
 
     // a module that does several jobs lists all of them
-    override val adds = setOf(ModuleFeature.Home, ModuleFeature.Search, ModuleFeature.Pages, ModuleFeature.Play)
+    override val adds = setOf(ModuleFeature.Home, ModuleFeature.Search, ModuleFeature.Pages, ModuleFeature.Play, ModuleFeature.Library, ModuleFeature.Radio)
 
     override fun attach(host: ModuleHost) {}
 
@@ -103,6 +108,23 @@ class SampleHomeModule : HomeModule, SearchModule, PageModule, PlayModule, Modul
         val found = songs.filter { song -> words.all { "${song.title} ${song.artist}".lowercase().contains(it) } }
         if (found.isEmpty()) return HomeResult(emptyList())
         return HomeResult(listOf(Shelf(id = "songs", title = "From the sample", items = found.map { it.item() }, style = ShelfStyle.LIST)))
+    }
+
+    // ---- Library: what the person "saved" (a real module asks its service) ----
+
+    override suspend fun library(request: LibraryRequest): HomeResult {
+        if (request.cursor != null) return HomeResult(emptyList())
+        if (request.kind != null && request.kind != ItemKind.PLAYLIST) return HomeResult(emptyList())
+        return HomeResult(listOf(Shelf(id = "saved", title = "Saved in the sample", items = listOf(mix), style = ShelfStyle.ROW)))
+    }
+
+    // ---- Radio: more songs like the last one (here: the sample's other songs) ----
+
+    override suspend fun radio(request: RadioRequest): RadioResult {
+        // one part only: after these, the app's own radio takes over
+        if (request.cursor != null) return RadioResult(emptyList())
+        val seedTitle = request.seed.title.lowercase()
+        return RadioResult(songs.filter { it.title.lowercase() != seedTitle }.shuffled().map { it.playable() }, cursor = "end")
     }
 
     // ---- Pages: what a ticket opens ----

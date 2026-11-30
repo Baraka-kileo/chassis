@@ -88,9 +88,9 @@ fun BlockPageScreen(
 
     fun play(ref: ItemRef, queueName: String, shuffled: Boolean = false) {
         scope.launch {
-            val songs = viewModel.songs(ref).let { if (shuffled) it.shuffled() else it }
-            if (songs.isNotEmpty()) {
-                playerConnection.playQueue(ListQueue(title = queueName, items = songs))
+            val queue = viewModel.queue(ref, queueName, shuffled)
+            if (queue != null) {
+                playerConnection.playQueue(queue)
             } else {
                 snackbarHostState.showSnackbar(context.getString(R.string.block_nothing_to_play))
             }

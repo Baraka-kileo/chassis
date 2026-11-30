@@ -4,7 +4,7 @@ package com.mochyy.mochymusic.module
 
 import java.io.File
 
-// chassis's block jobs (Home, Pages, Play, Search) are new optional interfaces and new ModuleFeature
+// chassis's block jobs (Home, Pages, Play, Search, Library, Radio) are new optional interfaces and new ModuleFeature
 // values, which by the rules in docs/notes/modules.md need no bump. so this stays 3: mochy 9 already
 // spends "4" on its catalog packs, and one number must not mean two contracts
 const val MODULE_API_VERSION = 3
@@ -29,7 +29,7 @@ data class ModuleInfo(
 )
 
 /** what a module brings to mochy, one module can bring several; AudioProcessor is effects for the mixer, listed in the manifest's "audio" */
-enum class ModuleFeature { AudioSource, Lyrics, Look, Metadata, AudioProcessor, Home, Pages, Play, Search }
+enum class ModuleFeature { AudioSource, Lyrics, Look, Metadata, AudioProcessor, Home, Pages, Play, Search, Library, Radio }
 
 /** a module's own pictures: a square icon for its row and a wide banner over its page, each a link or a file path; null keeps mochy's own */
 interface ModuleArt : MochyModule {

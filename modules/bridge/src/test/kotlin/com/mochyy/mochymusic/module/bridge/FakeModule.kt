@@ -142,9 +142,9 @@ class FakeRichModule : MetadataModule, ModuleFields, ModuleArt, ItemListModule {
 
 
 // a module that fills Home, opens its own pages and plays its own tickets, all through the bridge
-class FakeShelfModule : com.mochyy.mochymusic.module.HomeModule, com.mochyy.mochymusic.module.PageModule, com.mochyy.mochymusic.module.PlayModule, com.mochyy.mochymusic.module.SearchModule {
+class FakeShelfModule : com.mochyy.mochymusic.module.HomeModule, com.mochyy.mochymusic.module.PageModule, com.mochyy.mochymusic.module.PlayModule, com.mochyy.mochymusic.module.SearchModule, com.mochyy.mochymusic.module.LibraryModule, com.mochyy.mochymusic.module.RadioModule {
     override val info = ModuleInfo("shelves", "Shelves", "1.0", "Fills Home")
-    override val adds = setOf(ModuleFeature.Home, ModuleFeature.Pages, ModuleFeature.Play, ModuleFeature.Search)
+    override val adds = setOf(ModuleFeature.Home, ModuleFeature.Pages, ModuleFeature.Play, ModuleFeature.Search, ModuleFeature.Library, ModuleFeature.Radio)
     override fun attach(host: ModuleHost) = Unit
 
     private val song = com.mochyy.mochymusic.module.Item(
@@ -165,6 +165,21 @@ class FakeShelfModule : com.mochyy.mochymusic.module.HomeModule, com.mochyy.moch
     override suspend fun search(request: com.mochyy.mochymusic.module.SearchRequest) = com.mochyy.mochymusic.module.HomeResult(
         shelves = if (request.query.contains("espresso", ignoreCase = true)) listOf(com.mochyy.mochymusic.module.Shelf("songs", "Songs", listOf(song), "list")) else emptyList(),
     )
+
+    // only playlists were saved, so asking for albums finds nothing
+    override suspend fun library(request: com.mochyy.mochymusic.module.LibraryRequest) = com.mochyy.mochymusic.module.HomeResult(
+        shelves = if (request.kind == null || request.kind == "playlist") listOf(
+            com.mochyy.mochymusic.module.Shelf("saved", "Saved playlists", listOf(song.copy(ref = com.mochyy.mochymusic.module.ItemRef("shelves", "all-new"), kind = "playlist", title = "New for you")), "row"),
+        ) else emptyList(),
+    )
+
+    // one more song after the seed, then the radio says there's no more
+    override suspend fun radio(request: com.mochyy.mochymusic.module.RadioRequest) =
+        if (request.cursor != null) com.mochyy.mochymusic.module.RadioResult(emptyList())
+        else com.mochyy.mochymusic.module.RadioResult(
+            listOf(com.mochyy.mochymusic.module.PlayableTrack(song.copy(title = "Please Please Please"), TrackQuery("Please Please Please", listOf(request.seed.artists.first())))),
+            cursor = "more",
+        )
 
     override suspend fun page(ref: com.mochyy.mochymusic.module.ItemRef, cursor: String?) =
         if (ref.id != "all-new") null

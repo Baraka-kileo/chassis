@@ -21,6 +21,11 @@ import com.mochyy.mochymusic.module.HomeModule
 import com.mochyy.mochymusic.module.SearchModule
 import com.mochyy.mochymusic.module.HomeRequest
 import com.mochyy.mochymusic.module.SearchRequest
+import com.mochyy.mochymusic.module.LibraryModule
+import com.mochyy.mochymusic.module.LibraryRequest
+import com.mochyy.mochymusic.module.RadioModule
+import com.mochyy.mochymusic.module.RadioRequest
+import com.mochyy.mochymusic.module.RadioResult
 import com.mochyy.mochymusic.module.HomeResult
 import com.mochyy.mochymusic.module.ItemRef
 import com.mochyy.mochymusic.module.ModuleItem
@@ -56,7 +61,7 @@ import kotlin.io.encoding.Base64
 
 // songs, lyrics, song facts, a look, pictures and settings are always here and only asked for when the module has them; servers and items need a subclass, since the page checks for those by type
 open class BridgedModule private constructor(private val bridge: ModuleBridge, about: Wire.About) :
-    SourceModule, LyricsModule, LookModule, MetadataModule, ModuleArt, ModuleFields, HomeModule, PageModule, PlayModule, SearchModule {
+    SourceModule, LyricsModule, LookModule, MetadataModule, ModuleArt, ModuleFields, HomeModule, PageModule, PlayModule, SearchModule, LibraryModule, RadioModule {
 
     override val info = about.info
     override val adds = about.adds
@@ -101,6 +106,12 @@ open class BridgedModule private constructor(private val bridge: ModuleBridge, a
 
     override suspend fun home(request: HomeRequest): HomeResult =
         Wire.homeResultFrom(call("home", buildJsonObject { put("request", Wire.homeRequestToJson(request)) }))
+
+    override suspend fun library(request: LibraryRequest): HomeResult =
+        Wire.homeResultFrom(call("libraryShelves", buildJsonObject { put("request", Wire.libraryRequestToJson(request)) }))
+
+    override suspend fun radio(request: RadioRequest): RadioResult =
+        Wire.radioResultFrom(call("radio", buildJsonObject { put("request", Wire.radioRequestToJson(request)) }))
 
     override suspend fun search(request: SearchRequest): HomeResult =
         Wire.homeResultFrom(call("searchShelves", buildJsonObject { put("request", Wire.searchRequestToJson(request)) }))

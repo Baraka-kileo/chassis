@@ -217,7 +217,7 @@ class BridgeTest {
     @Test
     fun shelvesPagesAndSongsCrossTheBridgeWhole() = runBlocking {
         val (module, _) = open(FakeShelfModule::class.java.name)
-        assertEquals(setOf(ModuleFeature.Home, ModuleFeature.Pages, ModuleFeature.Play, ModuleFeature.Search), module.adds)
+        assertEquals(setOf(ModuleFeature.Home, ModuleFeature.Pages, ModuleFeature.Play, ModuleFeature.Search, ModuleFeature.Library, ModuleFeature.Radio), module.adds)
 
         val home = module.home(com.mochyy.mochymusic.module.HomeRequest())
         val shelf = home.shelves.single()
@@ -244,6 +244,17 @@ class BridgeTest {
         val tracks = module.tracks(item.ref)
         assertEquals("Espresso", tracks.single().track.title)
         assertEquals(listOf("Sabrina Carpenter"), tracks.single().track.artists)
+
+        val saved = module.library(com.mochyy.mochymusic.module.LibraryRequest())
+        assertEquals("Saved playlists", saved.shelves.single().title)
+        assertEquals("playlist", saved.shelves.single().items.single().kind)
+        assertTrue(module.library(com.mochyy.mochymusic.module.LibraryRequest(kind = "album")).shelves.isEmpty())
+
+        val radio = module.radio(com.mochyy.mochymusic.module.RadioRequest(tracks.single().track, item.ref))
+        assertEquals("Please Please Please", radio.tracks.single().track.title)
+        assertEquals(listOf("Sabrina Carpenter"), radio.tracks.single().track.artists)
+        assertEquals("more", radio.cursor)
+        assertTrue(module.radio(com.mochyy.mochymusic.module.RadioRequest(tracks.single().track, cursor = "more")).tracks.isEmpty())
     }
 
     @Test

@@ -7,6 +7,9 @@ import com.mochyy.mochymusic.module.DiagnosticStep
 import com.mochyy.mochymusic.module.FieldKind
 import com.mochyy.mochymusic.module.HomeRequest
 import com.mochyy.mochymusic.module.SearchRequest
+import com.mochyy.mochymusic.module.LibraryRequest
+import com.mochyy.mochymusic.module.RadioRequest
+import com.mochyy.mochymusic.module.RadioResult
 import com.mochyy.mochymusic.module.HomeResult
 import com.mochyy.mochymusic.module.HttpRequest
 import com.mochyy.mochymusic.module.Item
@@ -488,6 +491,32 @@ internal object Wire {
     }
 
     fun searchRequestFrom(o: JsonObject) = SearchRequest(o.text("query").orEmpty(), o.text("chip"), o.text("cursor"))
+
+    fun libraryRequestToJson(request: LibraryRequest) = buildJsonObject {
+        put("kind", request.kind)
+        put("cursor", request.cursor)
+    }
+
+    fun libraryRequestFrom(o: JsonObject) = LibraryRequest(o.text("kind"), o.text("cursor"))
+
+    fun radioRequestToJson(request: RadioRequest) = buildJsonObject {
+        put("seed", trackToJson(request.seed))
+        request.seedRef?.let { put("seedRef", refToJson(it)) }
+        put("cursor", request.cursor)
+    }
+
+    fun radioRequestFrom(o: JsonObject) = RadioRequest(trackFrom(o.obj("seed")), refOrNull(o["seedRef"]), o.text("cursor"))
+
+    fun radioResultToJson(result: RadioResult) = buildJsonObject {
+        put("tracks", playableToJson(result.tracks))
+        put("cursor", result.cursor)
+    }
+
+    /** a module that sent nothing usable has no more songs, never an error */
+    fun radioResultFrom(element: JsonElement): RadioResult {
+        val o = element as? JsonObject ?: return RadioResult(emptyList())
+        return RadioResult(o["tracks"]?.let(::playableFrom).orEmpty(), o.text("cursor"))
+    }
 
     fun homeResultToJson(result: HomeResult) = buildJsonObject {
         put("shelves", shelfList(result.shelves))

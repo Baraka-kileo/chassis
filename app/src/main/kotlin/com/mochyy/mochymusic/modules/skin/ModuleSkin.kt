@@ -830,7 +830,7 @@ sealed interface PageBackground {
 
 @Immutable
 /** where a shelves block's shelves come from */
-enum class ShelvesFrom { Home, Page, Search }
+enum class ShelvesFrom { Home, Page, Search, Library }
 
 sealed interface PageBlock {
     data class Heading(val text: String) : PageBlock

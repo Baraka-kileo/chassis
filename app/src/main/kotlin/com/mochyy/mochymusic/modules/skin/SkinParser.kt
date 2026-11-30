@@ -436,6 +436,7 @@ internal object SkinParser {
             val from = when (o.string("from")?.lowercase()) {
                 "page" -> ShelvesFrom.Page
                 "search" -> ShelvesFrom.Search
+                "library" -> ShelvesFrom.Library
                 else -> ShelvesFrom.Home
             }
             fun ids(key: String) = (o[key] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.trim()?.take(80) }

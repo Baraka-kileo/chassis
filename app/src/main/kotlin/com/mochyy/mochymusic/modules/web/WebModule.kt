@@ -15,6 +15,11 @@ import com.mochyy.mochymusic.module.ItemRef
 import com.mochyy.mochymusic.module.PageModule
 import com.mochyy.mochymusic.module.PageResult
 import com.mochyy.mochymusic.module.SearchModule
+import com.mochyy.mochymusic.module.LibraryModule
+import com.mochyy.mochymusic.module.LibraryRequest
+import com.mochyy.mochymusic.module.RadioModule
+import com.mochyy.mochymusic.module.RadioRequest
+import com.mochyy.mochymusic.module.RadioResult
 import com.mochyy.mochymusic.module.SearchRequest
 import com.mochyy.mochymusic.module.PlayModule
 import com.mochyy.mochymusic.module.PlayableTrack
@@ -65,7 +70,7 @@ internal class WebModule(
     // the pictures and fonts a zip brought, when it came as one
     files: File? = null,
 ) : SourceModule, LyricsModule, LookModule, MetadataModule, ModuleArt, ModuleFields, SkinSource, FieldRanges,
-    HomeModule, PageModule, PlayModule, SearchModule {
+    HomeModule, PageModule, PlayModule, SearchModule, LibraryModule, RadioModule {
 
     private val siteName = runCatching { URI(base).host }.getOrNull().orEmpty()
 
@@ -94,6 +99,8 @@ internal class WebModule(
         if (manifest.hasMetadata) add(ModuleFeature.Metadata)
         if (manifest.hasHome) add(ModuleFeature.Home)
         if (manifest.hasFind) add(ModuleFeature.Search)
+        if (manifest.hasLibrary) add(ModuleFeature.Library)
+        if (manifest.hasRadio) add(ModuleFeature.Radio)
         if (manifest.hasPages) add(ModuleFeature.Pages)
         if (manifest.hasTracks) add(ModuleFeature.Play)
         if (manifest.look.isNotEmpty() || skin != null || manifest.settings.any { it.changesLook }) add(ModuleFeature.Look)
@@ -410,6 +417,30 @@ internal class WebModule(
         // the same answer as home: shelves, and if it has them chips and a cursor
         val text = getText("find", params) ?: return HomeResult(emptyList())
         return BlockJson.home(text, info.id, ::safeArt)
+    }
+
+    override suspend fun library(request: LibraryRequest): HomeResult {
+        if (ModuleFeature.Library !in adds) return HomeResult(emptyList())
+        val params = listOfNotNull(request.kind?.let { "kind=${enc(it)}" }, request.cursor?.let { "cursor=${enc(it)}" })
+        val text = getText("library", params) ?: return HomeResult(emptyList())
+        return BlockJson.home(text, info.id, ::safeArt)
+    }
+
+    override suspend fun radio(request: RadioRequest): RadioResult {
+        if (ModuleFeature.Radio !in adds) return RadioResult(emptyList())
+        val seed = request.seed
+        val params = buildList {
+            add("title=${enc(seed.title)}")
+            add("artist=${enc(seed.artists.joinToString(", "))}")
+            seed.album?.let { add("album=${enc(it)}") }
+            seed.isrc?.let { add("isrc=${enc(it)}") }
+            seed.durationMs?.let { add("duration=${it / 1000}") }
+            // the module's own ticket for the seed, only when it's this module's
+            request.seedRef?.takeIf { it.moduleId == info.id }?.let { add("id=${enc(it.id)}") }
+            request.cursor?.let { add("cursor=${enc(it)}") }
+        }
+        val text = getText("radio", params) ?: return RadioResult(emptyList())
+        return BlockJson.radio(text, info.id, ::safeArt)
     }
 
     override suspend fun page(ref: ItemRef, cursor: String?): PageResult? {

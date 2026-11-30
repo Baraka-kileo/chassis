@@ -570,7 +570,7 @@ class HomeViewModel @Inject constructor(
     fun legacyRoute(ref: ItemRef): String? = homeBlock.legacyRoute(ref)
 
     /** the songs a ticket plays, ready for the player (Play and Matching blocks) */
-    suspend fun ticketSongs(ref: ItemRef) = pageBlock.mediaItems(ref)
+    suspend fun ticketQueue(ref: ItemRef, title: String) = pageBlock.queue(ref, title)
     fun ticketOpens(ref: ItemRef): Boolean = pageBlock.opens(ref)
     fun ticketPlays(ref: ItemRef): Boolean = pageBlock.plays(ref)
 

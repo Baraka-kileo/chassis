@@ -51,7 +51,7 @@ class BlockPageViewModel @Inject constructor(
 
     fun opens(ref: ItemRef) = pages.opens(ref)
     fun plays(ref: ItemRef) = pages.plays(ref)
-    suspend fun songs(ref: ItemRef): List<MediaItem> = pages.mediaItems(ref)
+    suspend fun queue(ref: ItemRef, title: String, shuffled: Boolean = false) = pages.queue(ref, title, shuffled)
 }
 
 @HiltViewModel

@@ -1,0 +1,18 @@
+{
+  "shelves": [
+    {
+      "id": "saved",
+      "title": "Saved in the sample",
+      "style": "row",
+      "items": [
+        {
+          "id": "mix",
+          "kind": "playlist",
+          "title": "Sample mix",
+          "subtitle": "5 songs",
+          "playable": true
+        }
+      ]
+    }
+  ]
+}

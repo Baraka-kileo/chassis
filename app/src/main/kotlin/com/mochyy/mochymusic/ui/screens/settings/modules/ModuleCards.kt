@@ -78,6 +78,8 @@ internal fun EnableCard(entry: ModuleEntry, onChange: (Boolean) -> Unit) {
         if (entry.adds(ModuleFeature.AudioProcessor)) add(stringResource(R.string.module_use_audio))
         if (entry.adds(ModuleFeature.Home)) add(stringResource(R.string.module_use_home))
         if (entry.adds(ModuleFeature.Search)) add(stringResource(R.string.module_use_search))
+        if (entry.adds(ModuleFeature.Library)) add(stringResource(R.string.module_use_library))
+        if (entry.adds(ModuleFeature.Radio)) add(stringResource(R.string.module_use_radio))
         if (entry.adds(ModuleFeature.Pages)) add(stringResource(R.string.module_use_pages))
         if (entry.adds(ModuleFeature.Play)) add(stringResource(R.string.module_use_play))
     }

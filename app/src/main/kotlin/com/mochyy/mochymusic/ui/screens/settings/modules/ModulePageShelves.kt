@@ -56,6 +56,7 @@ internal fun PageShelvesBlock(block: PageBlock.Shelves, page: PageContext) {
         shelves = when (block.from) {
             ShelvesFrom.Home -> home.load()
             ShelvesFrom.Search -> blocks.searchBlock().search(query.orEmpty())
+            ShelvesFrom.Library -> blocks.libraryBlock().load()
             ShelvesFrom.Page -> {
                 val pages = blocks.pageBlock()
                 val moduleId = pages.moduleIdFor(block.module.orEmpty())

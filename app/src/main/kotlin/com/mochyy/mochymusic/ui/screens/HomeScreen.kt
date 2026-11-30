@@ -1190,9 +1190,9 @@ fun HomeScreen(
         val plays = viewModel.ticketPlays(item.ref)
         if (plays && (item.kind == ItemKind.SONG || !opens)) {
             scope.launch {
-                val songs = viewModel.ticketSongs(item.ref)
-                if (songs.isNotEmpty()) {
-                    playerConnection.playQueue(ListQueue(title = item.title, items = songs))
+                val queue = viewModel.ticketQueue(item.ref, item.title)
+                if (queue != null) {
+                    playerConnection.playQueue(queue)
                 } else {
                     snackbarHostState.showSnackbar(context.getString(R.string.block_nothing_to_play))
                 }

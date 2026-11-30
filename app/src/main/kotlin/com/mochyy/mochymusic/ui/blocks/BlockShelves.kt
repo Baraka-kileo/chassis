@@ -32,6 +32,7 @@ import androidx.navigation.NavController
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.blocks.HomeBlock
+import com.mochyy.mochymusic.blocks.LibraryBlock
 import com.mochyy.mochymusic.blocks.PageBlock
 import com.mochyy.mochymusic.blocks.SearchBlock
 import com.mochyy.mochymusic.db.entities.Song
@@ -57,6 +58,7 @@ interface BlocksEntryPoint {
     fun homeBlock(): HomeBlock
     fun pageBlock(): PageBlock
     fun searchBlock(): SearchBlock
+    fun libraryBlock(): LibraryBlock
 }
 
 fun blocksOf(context: Context): BlocksEntryPoint =
@@ -86,9 +88,9 @@ fun rememberTicketTap(navController: NavController, snackbarHostState: SnackbarH
                 old is Song -> connection?.playQueue(ListQueue(title = item.title, items = listOf(old.toMediaItem())))
                 oldRoute != null -> navController.navigate(oldRoute)
                 pages.plays(item.ref) && (item.kind == ItemKind.SONG || !pages.opens(item.ref)) -> scope.launch {
-                    val songs = pages.mediaItems(item.ref)
-                    if (songs.isNotEmpty()) {
-                        connection?.playQueue(ListQueue(title = item.title, items = songs))
+                    val queue = pages.queue(item.ref, item.title)
+                    if (queue != null) {
+                        connection?.playQueue(queue)
                     } else {
                         snackbarHostState?.showSnackbar(context.getString(R.string.block_nothing_to_play))
                     }

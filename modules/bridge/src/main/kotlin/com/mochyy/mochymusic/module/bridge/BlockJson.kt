@@ -11,6 +11,7 @@ import com.mochyy.mochymusic.module.ItemKind
 import com.mochyy.mochymusic.module.ItemRef
 import com.mochyy.mochymusic.module.PageResult
 import com.mochyy.mochymusic.module.PlayableTrack
+import com.mochyy.mochymusic.module.RadioResult
 import com.mochyy.mochymusic.module.Shelf
 import com.mochyy.mochymusic.module.TrackQuery
 import com.mochyy.mochymusic.module.bridge.Wire.obj
@@ -58,6 +59,12 @@ object BlockJson {
             }?.let { it.copy(item = it.item.stamped(moduleId, art)) }
                 ?.takeIf { it.track.title.isNotBlank() }
         }
+    }
+
+    /** the next songs of a radio: the same songs as [tracks], and {"tracks": [...], "cursor": "..."} when there are more */
+    fun radio(text: String, moduleId: String, art: (String?) -> String? = { it }): RadioResult {
+        val cursor = (Wire.parse(text) as? JsonObject)?.text("cursor")
+        return RadioResult(tracks(text, moduleId, art), cursor)
     }
 
     // ---- kind reading ----
