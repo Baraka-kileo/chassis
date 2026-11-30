@@ -1,0 +1,61 @@
+{
+  "shelves": [
+    {
+      "id": "picks",
+      "title": "Sample picks",
+      "style": "list-grid",
+      "more": "mix",
+      "items": [
+        {
+          "id": "s1",
+          "kind": "song",
+          "title": "Blinding Lights",
+          "subtitle": "The Weeknd",
+          "playable": true
+        },
+        {
+          "id": "s2",
+          "kind": "song",
+          "title": "Levitating",
+          "subtitle": "Dua Lipa",
+          "playable": true
+        },
+        {
+          "id": "s3",
+          "kind": "song",
+          "title": "Bohemian Rhapsody",
+          "subtitle": "Queen",
+          "playable": true
+        },
+        {
+          "id": "s4",
+          "kind": "song",
+          "title": "Clocks",
+          "subtitle": "Coldplay",
+          "playable": true
+        },
+        {
+          "id": "s5",
+          "kind": "song",
+          "title": "Bad Guy",
+          "subtitle": "Billie Eilish",
+          "playable": true
+        }
+      ]
+    },
+    {
+      "id": "mixes",
+      "title": "Sample mixes",
+      "style": "row",
+      "items": [
+        {
+          "id": "mix",
+          "kind": "playlist",
+          "title": "Sample mix",
+          "subtitle": "5 songs",
+          "playable": true
+        }
+      ]
+    }
+  ]
+}

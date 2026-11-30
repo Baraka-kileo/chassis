@@ -1,127 +1,198 @@
 # Build a Chassis module with an AI
 
-**How to use this page:** give this whole file to an AI coding tool (Claude, Codex, Gemini,
-Cursor…), plus one sentence about your idea. For example: *"Make a module that puts my
-Last.fm top artists on Home."* The AI then has everything it needs.
-
-Chassis is a fork of [Mochy Music](https://github.com/realidkroo/mochy-music) by realidkroo
-(GPL-3.0). Modules follow Mochy's module system, version 4.
+Copy this whole page into an AI tool (Claude, ChatGPT, Gemini, Cursor…). Then add one
+sentence about your idea, for example: *"Make a module that puts my favourite albums on
+Home."* The page tells the AI everything it needs.
 
 ---
 
-## Instructions for the AI
+## For the AI: what you are building
 
-You are building a **module** for Chassis, an Android music app. The app never names a
-service. Modules do all the service work: they fill **blocks**. Follow these rules exactly.
+You are making a **module** for **Chassis**, an Android music app. Chassis is a fork of
+Mochy Music by realidkroo (GPL-3.0). The app never knows any music service by name.
+Modules add everything: shelves on the Home screen, pages, songs to play, lyrics and more.
 
-### 1. Start from the sample
+A module is **plain JSON files** served from a web address. No code runs inside the app.
+The app reads the JSON and draws everything with its own parts.
 
-Copy the folder `modules/sample-home/` to `modules/<your-module>/`. Then:
+There are two ways to serve the files. Pick the one that fits the idea:
 
-- In `build.gradle.kts`, change `namespace` and `applicationId` to your own package, for
-  example `com.yourname.lastfmhome`.
-- In `src/main/AndroidManifest.xml`, change the two class names to your package. Keep the
-  action `com.mochyy.mochymusic.SOURCE_MODULE` and the meta-data name
-  `com.mochyy.mochymusic.module.entry` exactly as they are.
-- In `settings.gradle.kts`, add `include(":modules:<your-module>")`.
-- Keep `compileOnly(project(":modules:api"))`. Don't add the api as `implementation`.
-
-### 2. Pick the jobs (blocks) the module fills
-
-Implement one or more of these interfaces from `com.mochyy.mochymusic.module`. List every
-job in `adds`.
-
-| Job | Interface | Function to write |
+| Way | When to use it | Example |
 |---|---|---|
-| Home shelves | `HomeModule` | `suspend fun home(request: HomeRequest): HomeResult` |
-| Pages | `PageModule` | `suspend fun page(ref: ItemRef, cursor: String?): PageResult?` |
-| Play its items | `PlayModule` | `suspend fun tracks(ref: ItemRef): List<PlayableTrack>` |
-| Audio (a stream for a song) | `SourceModule` | `resolve(track, picks)` and `diagnose(...)` |
-| Lyrics | `LyricsModule` | `suspend fun lyrics(track: TrackQuery): String?` |
-| Song info | `MetadataModule` | `suspend fun metadata(track: TrackQuery): TrackMetadata?` |
-| Its own settings | `ModuleFields` | `val fields: List<ModuleField>` and `fun onFields(values)` |
+| **Static files** | the shelves don't change often | a folder on GitHub, read through `raw.githubusercontent.com` |
+| **A small server** | the shelves change, or depend on settings or an account | any web host that answers `GET` requests with JSON |
 
-Every module also has: `val info: ModuleInfo` (id, name, version, description),
-`val adds: Set<ModuleFeature>`, and `fun attach(host: ModuleHost)`.
+## The files
 
-### 3. The shapes
-
-```kotlin
-data class ItemRef(val moduleId: String, val id: String)          // a ticket: only your module reads `id`
-
-data class Item(
-    val ref: ItemRef,
-    val kind: String,              // ItemKind.SONG, ALBUM, ARTIST, PLAYLIST (VIDEO, EPISODE, BOOK later)
-    val title: String,
-    val subtitle: String? = null,  // for example the artists
-    val art: String? = null,       // a picture link (https)
-    val durationMs: Long? = null,
-    val explicit: Boolean = false,
-    val playable: Boolean = false, // true when a tap can start audio
-)
-
-data class Shelf(
-    val id: String,                // stable forever, for example "top-artists"
-    val title: String,             // in the person's language
-    val items: List<Item>,
-    val style: String = ShelfStyle.ROW,
-    val subtitle: String? = null,
-    val more: ItemRef? = null,     // "See all": the app opens it with your page()
-)
-
-data class HomeRequest(val chip: String? = null, val cursor: String? = null)
-data class HomeResult(val shelves: List<Shelf>, val chips: List<Item> = emptyList(), val cursor: String? = null)
-
-data class PageHeader(val title: String, val subtitle: String? = null, val art: String? = null,
-                      val kind: String = ItemKind.PLAYLIST, val description: String? = null, val playable: Boolean = false)
-data class PageResult(val header: PageHeader, val shelves: List<Shelf>, val cursor: String? = null)
-
-data class TrackQuery(val title: String, val artists: List<String>, val album: String? = null,
-                      val durationMs: Long? = null, val isrc: String? = null, val videoId: String? = null)
-data class PlayableTrack(val item: Item, val track: TrackQuery)
-```
-
-Shelf styles (`ShelfStyle`): `row` (squares, sideways), `round-row` (circles, for artists),
-`list-grid` (song lines in short columns), `chart` (the same with numbers), `list`,
-`big-card`, `grid`, `chips`. An unknown style is drawn as `row`.
-
-### 4. Network, storage and settings
-
-- Use `host.http(HttpRequest(url))` for web calls (save `host` in `attach`). It returns
-  `HttpResponse` with `.ok`, `.code` and `.text`.
-- Use `host.storage.get(key)` and `host.storage.set(key, value)` to keep small values.
-- Settings: `ModuleField(id, label, FieldKind.Toggle | Select | Text, default = "…")`. The app
-  shows them on your module's page and calls `onFields(values)` with the current values.
-  Toggle values are `"true"` or `"false"`.
-
-### 5. Rules (the app enforces some; follow all of them)
-
-1. **Never put a service name in the app.** All code lives in your module folder.
-2. **Be quick.** Home waits 8 seconds and a page or song list 15 seconds. After that your
-   answer is dropped.
-3. **Failing is fine.** Throw or return empty; the app shows the other modules' shelves.
-4. **Keep shelf ids stable.** People hide, move and restyle shelves by id.
-5. **No secrets in tickets, titles or logs.** A token or password goes in
-   `host.storage`, never in an `ItemRef` id.
-6. **No paywalls, no ads.** Chassis and its modules stay free.
-7. **Keep the credit.** Don't remove Mochy's or Chassis' credits, the LICENSE or
-   `AGENTS.md`.
-
-### 6. Build and test
+Every module is a folder. The app adds it from the link to its `manifest.json`.
 
 ```
-./gradlew :modules:<your-module>:assembleDebug
+my-module/
+├── manifest.json     what the module is and what it answers
+├── home              GET: the shelves for Home
+├── page/
+│   └── <id>          GET: the page for one ticket (an album, a playlist, a "see all")
+└── tracks/
+    └── <id>          GET: the songs one ticket plays
 ```
 
-Install the APK from `modules/<your-module>/build/outputs/apk/debug/` on the same phone as
-a **debug** build of Chassis. Both must be signed with the same key (the debug key on the
-same PC). Then, in Chassis: Settings → Modules → your module → turn it on. Your shelves
-show on Home. Settings → Modules → **Arrange Home shelves** lists them.
+`<id>` is a **ticket id** that you choose, for example `mix` or `s1`. When someone taps an
+item, the app asks for `page/<id>` or `tracks/<id>`. A server can make these answers on the
+fly. Static files are just files with these names, with no `.json` at the end.
 
-### 7. Done when
+### manifest.json
 
-- [ ] The module builds with the command above.
-- [ ] Its shelves show on Home after you turn it on, and leave when you turn it off.
-- [ ] A tap on a song plays it; a tap on an album or playlist opens your page.
-- [ ] Its settings show on its page and change what it shows.
-- [ ] No service name was added outside the module folder.
+```json
+{
+  "id": "my-module",
+  "name": "My module",
+  "version": "1.0",
+  "description": "One line about what it adds",
+  "author": "your name",
+  "icon": "icon.png",
+  "resources": ["home", "page", "tracks"]
+}
+```
+
+`resources` lists what the module answers. Leave out what you don't have: a module with
+only shelves lists `["home"]`.
+
+### home
+
+```json
+{
+  "shelves": [
+    {
+      "id": "picks",
+      "title": "My picks",
+      "style": "list-grid",
+      "more": "all-picks",
+      "items": [
+        { "id": "s1", "kind": "song", "title": "Blinding Lights", "subtitle": "The Weeknd", "playable": true }
+      ]
+    }
+  ]
+}
+```
+
+**Shelf fields:**
+
+| field | what it is | needed? |
+|---|---|---|
+| `id` | a short name that never changes, like `"picks"`. People hide, move and restyle shelves by it | yes |
+| `title` | what people read above the shelf | yes |
+| `items` | the things on the shelf (see below). A shelf with no items is left out | yes |
+| `style` | how the shelf is drawn (see below). Default `"row"` | no |
+| `subtitle` | a small line under the title | no |
+| `more` | a ticket id for "See all". Tapping the title opens `page/<more>` | no |
+
+**Item fields:**
+
+| field | what it is | needed? |
+|---|---|---|
+| `id` | the ticket id. The app sends it back in `page/<id>` or `tracks/<id>` | yes |
+| `title` | the main text | yes |
+| `kind` | `"song"`, `"album"`, `"artist"` or `"playlist"`. Default `"song"`. An artist gets a round picture | no |
+| `subtitle` | the second line, for example the artists | no |
+| `art` | a picture link. It must start with `https://` | no |
+| `durationMs` | the length in milliseconds | no |
+| `explicit` | `true` for explicit songs | no |
+| `playable` | `true` when a tap can play it | no |
+
+**Styles:**
+
+| style | looks like | good for |
+|---|---|---|
+| `row` | squares in a row that scrolls sideways | albums, playlists |
+| `round-row` | circles in a row | artists |
+| `list-grid` | song lines in short columns that scroll sideways | songs |
+| `chart` | the same, with a number in front of each line | top lists |
+| `list`, `big-card`, `grid`, `chips` | for now `list` is drawn as `list-grid`, the others as `row` | |
+
+An unknown style is drawn as `row`, so newer styles never break older phones.
+
+### page/\<id\>
+
+```json
+{
+  "header": { "title": "My mix", "subtitle": "5 songs", "kind": "playlist", "description": "Made by me", "playable": true },
+  "shelves": [
+    { "id": "songs", "title": "My mix", "style": "list", "items": [ { "id": "s1", "title": "Blinding Lights", "subtitle": "The Weeknd", "playable": true } ] }
+  ]
+}
+```
+
+`header.playable: true` shows the play and shuffle buttons. They play `tracks/<id>` of the
+same ticket.
+
+### tracks/\<id\>
+
+```json
+[
+  { "id": "s1", "title": "Blinding Lights", "artist": "The Weeknd", "duration": 200 }
+]
+```
+
+One entry for a song, many for an album or a mix. `duration` is in seconds (or give
+`durationMs`). `album` and `isrc` help the app find the exact song. The app finds the song
+and plays it from the audio sources the person put first, including hi-res sources.
+
+## With a server: settings, more and filters
+
+A server gets extra information as query parameters on every request:
+
+- every setting from the manifest's `"settings"` list, for example `?region=jp`
+- `cursor`: on `home` and `page`, when the app asks for more (send `"cursor": "…"` in your
+  answer to say there is more, and leave it out when there is no more)
+- `chip`: on `home`, the filter the person tapped
+
+Settings in the manifest:
+
+```json
+"settings": [
+  { "key": "region", "label": "Region", "type": "select", "default": "us",
+    "options": [ { "value": "us", "label": "United States" }, { "value": "jp", "label": "Japan" } ] },
+  { "key": "mix", "label": "Show the mix shelf", "type": "toggle", "default": "true" }
+]
+```
+
+## Rules the app checks
+
+| rule | what happens |
+|---|---|
+| answer `home` within 8 seconds, `page` and `tracks` within 15 | a slow answer is left out this time, and the other modules' shelves still show |
+| answer with valid JSON | anything else counts as "no shelves", never a crash |
+| tickets belong to the module that sent them | the app stamps every ticket with your module, so you can't open another module's tickets |
+| pictures must be `https://` links | other links are dropped |
+| a queue holds up to 100 songs | longer lists are cut |
+
+And three rules from the project:
+
+- **No paywalls and no ads.** Modules stay free.
+- **No secrets in ticket ids or titles.** They can end up in logs.
+- **Keep the credit** to Mochy Music and Chassis in anything you copy.
+
+## How to test
+
+1. Put the folder online. For GitHub: push it to a public repository. The link to paste is
+   `https://raw.githubusercontent.com/<you>/<repo>/<branch>/<folder>/manifest.json`.
+2. In Chassis: **Settings → Modules → Add more → paste the link**.
+3. Turn the module on. Its shelves show on Home.
+4. **Settings → Modules → Arrange Home shelves** lists them. Hide, move or restyle them
+   there.
+
+## Done when
+
+- [ ] Pasting the manifest link adds the module, and it says what it adds.
+- [ ] The shelves show on Home after you turn it on, and leave when you turn it off.
+- [ ] A tap on a song plays it. A tap on an album or playlist opens its page.
+- [ ] "See all" opens the `more` page.
+
+---
+
+### Extra: a module in Kotlin (only for people who build Chassis themselves)
+
+The app only runs Kotlin modules that are signed with the same key as the app. So this is
+for people who build Chassis from its code. Implement `HomeModule`, `PageModule` and
+`PlayModule` from `com.mochyy.mochymusic.module` (module api 4). The full example is
+`modules/sample-home` in the Chassis repository.

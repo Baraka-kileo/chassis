@@ -451,6 +451,9 @@ class ModuleRegistry @Inject constructor(
             if (manifest.hasMetadata) add(ModuleFeature.Metadata)
             if (manifest.changesLook) add(ModuleFeature.Look)
             if (manifest.bringsAudio) add(ModuleFeature.AudioProcessor)
+            if (manifest.hasHome) add(ModuleFeature.Home)
+            if (manifest.hasPages) add(ModuleFeature.Pages)
+            if (manifest.hasTracks) add(ModuleFeature.Play)
         }
         val name = manifest.name.ifBlank { manifest.id }
         return LinkCheck.Ready(null, text, name, adds, module(manifest.id) != null, fileNameOf(uri), uri, root, code = apk)

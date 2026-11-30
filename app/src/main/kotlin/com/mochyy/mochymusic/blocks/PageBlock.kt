@@ -41,13 +41,14 @@ class PageBlock @Inject constructor(
         val page = ask(ref) { module.page(ref, cursor) } ?: return null
         // a look's shelf styles reach pages too
         val look = layout.lookStyles()
-        return page.copy(shelves = page.shelves.map { it.copy(style = ShelfLook.styleFor(it.style, null, look)) })
+        return page.copy(shelves = page.shelves.map { it.ownedBy(ref.moduleId).copy(style = ShelfLook.styleFor(it.style, null, look)) })
     }
 
     /** the songs a ticket plays, as its module lists them */
     suspend fun tracks(ref: ItemRef): List<PlayableTrack> {
         val module = owner(ref, ModuleFeature.Play)?.module as? PlayModule ?: return emptyList()
         return ask(ref) { module.tracks(ref) }.orEmpty()
+            .map { it.copy(item = it.item.copy(ref = ItemRef(ref.moduleId, it.item.ref.id))) }
     }
 
     /** the songs a ticket plays, ready for the player; empty when none could be found */

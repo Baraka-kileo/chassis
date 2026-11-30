@@ -1,0 +1,32 @@
+[
+  {
+    "id": "s1",
+    "title": "Blinding Lights",
+    "artist": "The Weeknd",
+    "duration": 200
+  },
+  {
+    "id": "s2",
+    "title": "Levitating",
+    "artist": "Dua Lipa",
+    "duration": 203
+  },
+  {
+    "id": "s3",
+    "title": "Bohemian Rhapsody",
+    "artist": "Queen",
+    "duration": 354
+  },
+  {
+    "id": "s4",
+    "title": "Clocks",
+    "artist": "Coldplay",
+    "duration": 307
+  },
+  {
+    "id": "s5",
+    "title": "Bad Guy",
+    "artist": "Billie Eilish",
+    "duration": 194
+  }
+]

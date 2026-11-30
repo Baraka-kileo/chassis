@@ -28,6 +28,12 @@ data class PlacedShelf(val moduleId: String, val shelf: Shelf) {
     val key: String get() = "$moduleId/${shelf.id}"
 }
 
+/** every ticket on a shelf belongs to the module that sent it, so a module can't hand out another module's tickets */
+fun Shelf.ownedBy(moduleId: String): Shelf = copy(
+    items = items.map { it.copy(ref = ItemRef(moduleId, it.ref.id)) },
+    more = more?.let { ItemRef(moduleId, it.id) },
+)
+
 @Singleton
 class HomeBlock @Inject constructor(
     private val registry: ModuleRegistry,
@@ -71,7 +77,7 @@ class HomeBlock @Inject constructor(
                     }
                     result?.shelves.orEmpty()
                         .filter { it.items.isNotEmpty() }
-                        .map { PlacedShelf(module.info.id, it) }
+                        .map { PlacedShelf(module.info.id, it.ownedBy(module.info.id)) }
                 }
             }.awaitAll().flatten().distinctBy { it.key }
         }

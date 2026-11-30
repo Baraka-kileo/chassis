@@ -7,7 +7,16 @@ import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.module.AccountState
 import com.mochyy.mochymusic.module.CatalogTrack
 import com.mochyy.mochymusic.module.DiagnosticStep
+import com.mochyy.mochymusic.module.HomeModule
+import com.mochyy.mochymusic.module.HomeRequest
+import com.mochyy.mochymusic.module.HomeResult
 import com.mochyy.mochymusic.module.HttpRequest
+import com.mochyy.mochymusic.module.ItemRef
+import com.mochyy.mochymusic.module.PageModule
+import com.mochyy.mochymusic.module.PageResult
+import com.mochyy.mochymusic.module.PlayModule
+import com.mochyy.mochymusic.module.PlayableTrack
+import com.mochyy.mochymusic.module.bridge.BlockJson
 import com.mochyy.mochymusic.module.LookModule
 import com.mochyy.mochymusic.module.LyricsModule
 import com.mochyy.mochymusic.module.MatchedTrack
@@ -53,7 +62,8 @@ internal class WebModule(
     private val resources: Resources,
     // the pictures and fonts a zip brought, when it came as one
     files: File? = null,
-) : SourceModule, LyricsModule, LookModule, MetadataModule, ModuleArt, ModuleFields, SkinSource, FieldRanges {
+) : SourceModule, LyricsModule, LookModule, MetadataModule, ModuleArt, ModuleFields, SkinSource, FieldRanges,
+    HomeModule, PageModule, PlayModule {
 
     private val siteName = runCatching { URI(base).host }.getOrNull().orEmpty()
 
@@ -80,6 +90,9 @@ internal class WebModule(
         if (manifest.playsSongs) add(ModuleFeature.AudioSource)
         if (manifest.hasLyrics) add(ModuleFeature.Lyrics)
         if (manifest.hasMetadata) add(ModuleFeature.Metadata)
+        if (manifest.hasHome) add(ModuleFeature.Home)
+        if (manifest.hasPages) add(ModuleFeature.Pages)
+        if (manifest.hasTracks) add(ModuleFeature.Play)
         if (manifest.look.isNotEmpty() || skin != null || manifest.settings.any { it.changesLook }) add(ModuleFeature.Look)
     }
 
@@ -369,6 +382,44 @@ internal class WebModule(
         // timed lyrics first, plain ones when that's all there is
         return listOf("syncedLyrics", "lrc", "lyrics", "plainLyrics").firstNotNullOfOrNull { answer.string(it)?.takeIf(String::isNotBlank) }
     }
+
+    // ---- Home, pages and songs (chassis blocks) -----------------------------------------------------
+    // the same JSON as a zip's own code (BlockJson); a ticket is a path, so a folder of plain JSON
+    // files on any static host works: home, page/<id>, tracks/<id>
+
+    override suspend fun home(request: HomeRequest): HomeResult {
+        if (ModuleFeature.Home !in adds) return HomeResult(emptyList())
+        val params = buildList {
+            request.cursor?.let { add("cursor=${enc(it)}") }
+            request.chip?.let { add("chip=${enc(it)}") }
+        }
+        val text = getText("home", params) ?: return HomeResult(emptyList())
+        return BlockJson.home(text, info.id, ::safeArt)
+    }
+
+    override suspend fun page(ref: ItemRef, cursor: String?): PageResult? {
+        if (ModuleFeature.Pages !in adds) return null
+        val text = getText("page/${enc(ref.id)}", listOfNotNull(cursor?.let { "cursor=${enc(it)}" })) ?: return null
+        return BlockJson.page(text, info.id, ::safeArt)
+    }
+
+    override suspend fun tracks(ref: ItemRef): List<PlayableTrack> {
+        if (ModuleFeature.Play !in adds) return emptyList()
+        val text = getText("tracks/${enc(ref.id)}", emptyList()) ?: return emptyList()
+        return BlockJson.tracks(text, info.id, ::safeArt)
+    }
+
+    // the answer's text, with the module's settings as query parameters like every other call; null when it didn't answer
+    private fun getText(path: String, params: List<String>): String? {
+        val query = (params + settings.current().mapNotNull { (key, value) -> value.takeIf { it.isNotEmpty() }?.let { "${enc(key)}=${enc(it)}" } })
+            .joinToString("&")
+        val url = "$base/$path" + if (query.isEmpty()) "" else "?$query"
+        val response = runCatching { host.http(HttpRequest(url, headers = headers)) }.getOrNull()
+        return response?.takeIf { it.ok }?.text
+    }
+
+    // a picture only from a safe web address, the same rule as a song's cover
+    private fun safeArt(link: String?): String? = link?.takeIf { ModuleUrlGuard.isSafeRemoteUrl(it) }
 
     // ---- song facts -----------------------------------------------------------------------------
 

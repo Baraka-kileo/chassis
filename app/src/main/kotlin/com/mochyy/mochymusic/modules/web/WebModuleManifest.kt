@@ -169,6 +169,15 @@ internal data class WebModuleManifest(
 
     val hasMetadata: Boolean get() = "metadata" in resourceNames
 
+    /** answers GET /home with shelves (chassis, module api 4) */
+    val hasHome: Boolean get() = "home" in resourceNames
+
+    /** answers GET /page/{id} with a page */
+    val hasPages: Boolean get() = "page" in resourceNames || "pages" in resourceNames
+
+    /** answers GET /tracks/{id} with the songs a ticket plays */
+    val hasTracks: Boolean get() = "tracks" in resourceNames
+
     // the look as plain text, values that aren't text or numbers dropped
     val lookValues: Map<String, String> get() = look.asText()
 

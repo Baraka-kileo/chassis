@@ -1,0 +1,12 @@
+{
+  "id": "sample-shelves",
+  "name": "Sample shelves",
+  "version": "1.0",
+  "description": "Two Home shelves, a page and songs to play, made of plain JSON files.",
+  "author": "Chassis (a fork of Mochy Music by realidkroo)",
+  "resources": [
+    "home",
+    "page",
+    "tracks"
+  ]
+}
