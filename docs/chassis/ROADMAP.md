@@ -13,11 +13,14 @@ here and the builder guide in `docs/wiki/` (see rule 9 in [RULES.md](RULES.md)).
 | 6 | **YouTube becomes removable.** | The app builds and runs with the YouTube module switched off or removed. |
 | 7 | **Later:** blending, a recommendation mixer, other media (video, podcasts, books), the new design. | — |
 
-## The next small proof
+## Where we are
 
-Step 2 and the start of step 3 together: Home asks the block layer for shelves, and a
-wrapped YouTube module answers with one or two of today's shelves. Everything else on
-Home stays as it is.
+- **Step 1 started, step 2 done for Home:** the Home contract and the block layer are
+  built. The first module is the built-in "On this phone" module with one shelf, "Most
+  played" (see section 8 of [contract/HOME.md](contract/HOME.md)).
+- **Next:** step 3, wrap YouTube's Home feed as a module. It is used in 23 places, so it
+  gets its own plan first. After that: the Pages and Audio blocks, so a tap works through
+  blocks and the temporary `LegacyItems` part can go.
 
 ## About the design
 

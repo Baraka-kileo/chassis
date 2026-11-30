@@ -1,7 +1,8 @@
 # The Home block contract (draft)
 
-Status: **draft**, nothing is built yet. The code below is a sketch in Kotlin. It shows
-the shapes. The names can still change.
+Status: **first proof built** (branch `proof/home-block`). The shapes below are now real
+code in `modules/api/.../module/Home.kt`, module api version 4. See "What the proof
+built" at the end. The names can still change until the Spotify module uses them.
 
 The same shapes (item, shelf, style) also serve Search, Pages and Library. Only the
 question is different (see [../BLOCKS.md](../BLOCKS.md)).
@@ -116,3 +117,40 @@ sends.
 - Local shelves (from the phone's own data, like "Most played") come from a built-in
   "Local" module, so they follow the same rules.
 - Video and episode items need a player that is not music-only. (Later.)
+
+## 8. What the proof built
+
+The first proof moves **one** shelf, "Most played", from fixed app code to a module. It
+tests the whole chain with the simplest real case.
+
+| Part | File | What it does |
+|---|---|---|
+| Contract | `modules/api/.../module/Home.kt` | `Item`, `ItemRef`, `ItemKind`, `Shelf`, `ShelfStyle`, `HomeRequest`, `HomeResult`, `HomeModule`. |
+| New job | `MochyModule.kt` | `ModuleFeature.Home`. Version 4. |
+| Version rule | `MochyModule.kt`, `ModuleRegistry.kt`, `BridgedModule.kt` | The app loads modules made for version 3 or 4. Before, it loaded only the exact version, so every contract change broke installed modules. |
+| Block layer | `app/.../blocks/HomeBlock.kt` | Asks every module that fills Home, all at once. A module that fails or takes more than 8 seconds loses only its own shelves. |
+| First module | `app/.../modules/builtin/OnDeviceModule.kt` | Built-in module "On this phone". It gives the "Most played" shelf from the phone's own data. On by default. |
+| Its settings | same file | "Most played shelf" (on/off) and "time range" (7 days, 30 days, all time). |
+| Drawing | `HomeScreen.kt` | Draws each block shelf from `style` and `title` only. `chart`, `list-grid` and `list` draw as song lines; every other style draws as a row of cards. |
+| Module page | `ModuleParts.kt`, `ModuleCards.kt`, `values/modules_strings.xml` | The icon and the words for the new "Home shelves" job. |
+
+What the user can do now: open Settings → Modules → **On this phone**. Turn it off, and
+"Most played" leaves Home. Change the time range, and the shelf changes.
+
+### Temporary parts (remove later)
+
+- `app/.../blocks/LegacyItems.kt`: a tap on a shelf item still plays through the old
+  app code, and "See all" still opens the old screen. This is for built-in modules only.
+  It goes away when the **Pages** block (open a ticket) and the **Audio** block (play a
+  ticket) exist.
+- The app still keeps its own copy of "Most played" for the other parts of Home that use
+  it (the shuffle button and the start cards). Those move with the Local shelves later.
+
+### Not done yet
+
+- The bridge (`Wire.kt`) does not carry shelves yet, so zips with their own code and web
+  modules cannot fill Home. Module apps and built-in modules can.
+- Hiding and moving one shelf, and choosing the module order for Home, in Settings.
+- The styles `list`, `big-card`, `grid` and `chips` have no drawing of their own yet.
+- YouTube's feed: the next step. It is used in 23 places (the TV screen, video rows,
+  speed dial, chips, cache), so it gets its own plan.

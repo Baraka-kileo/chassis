@@ -10,6 +10,7 @@ import com.mochyy.mochymusic.module.LicenseServer
 import com.mochyy.mochymusic.module.LookModule
 import com.mochyy.mochymusic.module.LyricsModule
 import com.mochyy.mochymusic.module.MODULE_API_VERSION
+import com.mochyy.mochymusic.module.isSupportedApiVersion
 import com.mochyy.mochymusic.module.MetadataModule
 import com.mochyy.mochymusic.module.ModuleArt
 import com.mochyy.mochymusic.module.ModuleChoice
@@ -183,7 +184,7 @@ open class BridgedModule private constructor(private val bridge: ModuleBridge, a
         fun open(bridge: ModuleBridge, entry: String): BridgedModule {
             val about = Wire.aboutFrom(Wire.objectOf(bridge.open(entry)))
             val version = about.info.apiVersion
-            if (version != MODULE_API_VERSION) throw IOException("It's made for module API $version, this Mochy has $MODULE_API_VERSION")
+            if (!isSupportedApiVersion(version)) throw IOException("It's made for module API $version, this Mochy has $MODULE_API_VERSION")
             if (about.info.id.isBlank()) throw IOException("It doesn't say what it is")
             return when {
                 about.servers && about.items -> WithBoth(bridge, about)

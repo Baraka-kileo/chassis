@@ -124,6 +124,9 @@ import com.mochyy.mochymusic.db.entities.Artist
 import com.mochyy.mochymusic.db.entities.LocalItem
 import com.mochyy.mochymusic.db.entities.Playlist
 import com.mochyy.mochymusic.db.entities.Song
+import com.mochyy.mochymusic.module.Item
+import com.mochyy.mochymusic.module.ItemKind
+import com.mochyy.mochymusic.module.ShelfStyle
 import com.mochyy.mochymusic.extensions.toMediaItem
 import com.mochyy.mochymusic.LocalPlayerAwareWindowInsets
 import com.mochyy.mochymusic.LocalPlayerConnection
@@ -209,6 +212,9 @@ sealed class HomeSection(val id: String) {
     data class Category(val categoryId: String) : HomeSection("category_$categoryId")
 
     data class HomePageSection(val index: Int, val title: String) : HomeSection("home_page_section_${index}_$title")
+
+    /** a shelf a module gave the Home block; [key] is the module id and the shelf id */
+    data class BlockShelf(val key: String) : HomeSection("block_$key")
 }
 
 /** a Home row that fades and slides up the first time it scrolls into view */
@@ -692,6 +698,7 @@ fun HomeScreen(
     val communityPlaylists by viewModel.communityPlaylists.collectAsState()
     val recentlyPlayed by viewModel.recentlyPlayed.collectAsState()
     val mostPlayedSongsForHome by viewModel.mostPlayedSongsForHome.collectAsState()
+    val blockShelves by viewModel.blockShelves.collectAsState()
     val recentHistorySongs by viewModel.recentHistorySongs.collectAsState()
     val artistListItems by viewModel.artistListItems.collectAsState()
     val allTimeHits by viewModel.allTimeHits.collectAsState()
@@ -1174,6 +1181,21 @@ fun HomeScreen(
         )
     }
 
+    // a module's item: a tap opens or plays it. Until the Pages and Audio blocks exist, the
+    // module's old object or screen does that (TEMPORARY, see blocks/LegacyItems)
+    val openBlockItem: (Item) -> Unit = { item ->
+        when (val old = viewModel.legacyItem(item.ref)) {
+            is Song -> playSong(old)
+            else -> viewModel.legacyRoute(item.ref)?.let { navController.navigate(it) }
+        }
+    }
+    val holdBlockItem: (Item) -> Unit = { item ->
+        (viewModel.legacyItem(item.ref) as? Song)?.let(showSongMenu)
+    }
+    val isBlockItemPlaying: (Item) -> Boolean = { item ->
+        (viewModel.legacyItem(item.ref) as? Song)?.id?.let { it == mediaMetadataState.value?.id } == true
+    }
+
     val homeSections by remember {
         derivedStateOf {
             val list = mutableListOf<HomeSection>()
@@ -1191,7 +1213,8 @@ fun HomeScreen(
 
             if (recentlyPlayed?.isNotEmpty() == true) list.add(HomeSection.RecentlyPlayed)
             if (pinnedItems.isNotEmpty()) list.add(HomeSection.Pinned)
-            if (mostPlayedSongsForHome?.isNotEmpty() == true) list.add(HomeSection.MostPlayed)
+            // the shelves modules give the Home block go where Most played used to sit
+            blockShelves.forEach { list.add(HomeSection.BlockShelf(it.key)) }
             addCategories()
             if (communityPlaylists?.isNotEmpty() == true) list.add(HomeSection.FromTheCommunity)
             if (recentHistorySongs?.isNotEmpty() == true) list.add(HomeSection.History)
@@ -1499,6 +1522,67 @@ fun HomeScreen(
                                         key = { _, song -> song.id },
                                         content = rankedTrackRow,
                                     )
+                                }
+                            }
+                        }
+                        is HomeSection.BlockShelf -> {
+                            blockShelves.firstOrNull { it.key == section.key }?.let { placed ->
+                                val shelf = placed.shelf
+                                homeItem("block_title_${section.key}", revealSeen, "title") {
+                                    HomeSectionTitle(
+                                        title = shelf.title,
+                                        label = shelf.subtitle,
+                                        onClick = shelf.more
+                                            ?.let { viewModel.legacyRoute(it) }
+                                            ?.let { route -> { navController.navigate(route) } },
+                                    )
+                                }
+                                // the app picks the drawing from the style alone; a style it doesn't know is a row
+                                when (shelf.style) {
+                                    ShelfStyle.CHART, ShelfStyle.LIST_GRID, ShelfStyle.LIST -> {
+                                        val ranked = shelf.style == ShelfStyle.CHART
+                                        homeItem("block_list_${section.key}", revealSeen, "trackGrid") {
+                                            HomeTrackGrid(
+                                                items = shelf.items,
+                                                state = rememberTrackGridState(),
+                                                rowSpacing = 6.dp,
+                                                columnWidth = trackColumnWidth,
+                                                key = { _, item -> item.ref.id },
+                                            ) { index, item ->
+                                                HomeTrackRow(
+                                                    thumbnailUrl = item.art,
+                                                    title = item.title,
+                                                    subtitle = item.subtitle,
+                                                    isActive = isBlockItemPlaying(item),
+                                                    isPlaying = isPlayingNow,
+                                                    rank = if (ranked) index + 1 else null,
+                                                    onClick = { openBlockItem(item) },
+                                                    onLongClick = { holdBlockItem(item) },
+                                                    onMoreClick = { holdBlockItem(item) },
+                                                )
+                                            }
+                                        }
+                                    }
+                                    else -> {
+                                        homeItem("block_row_${section.key}", revealSeen, "cardRow") {
+                                            HomeCardRow("block_${section.key}", shelf.items, revealSeen, key = { it.ref.id }) { item ->
+                                                HomeCoverCard(
+                                                    title = item.title,
+                                                    subtitle = item.subtitle,
+                                                    thumbnailUrl = item.art,
+                                                    circular = shelf.style == ShelfStyle.ROUND_ROW || item.kind == ItemKind.ARTIST,
+                                                    isActive = isBlockItemPlaying(item),
+                                                    isPlaying = isPlayingNow,
+                                                    modifier = Modifier.combinedClickable(
+                                                        interactionSource = null,
+                                                        indication = HomeCardHighlight,
+                                                        onClick = { openBlockItem(item) },
+                                                        onLongClick = { holdBlockItem(item) },
+                                                    ),
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }

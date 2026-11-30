@@ -19,6 +19,10 @@ import com.mochyy.mochymusic.module.HttpResponse
 import com.mochyy.mochymusic.module.LookModule
 import com.mochyy.mochymusic.module.LyricsModule
 import com.mochyy.mochymusic.module.MODULE_API_VERSION
+import com.mochyy.mochymusic.module.isSupportedApiVersion
+import com.mochyy.mochymusic.db.MusicDatabase
+import com.mochyy.mochymusic.modules.builtin.OnDeviceModule
+import javax.inject.Provider
 import com.mochyy.mochymusic.module.MetadataModule
 import com.mochyy.mochymusic.module.MochyModule
 import com.mochyy.mochymusic.module.ModuleArt
@@ -137,6 +141,8 @@ class ModuleRegistry @Inject constructor(
     @ApplicationContext private val context: Context,
     /** where the mixer finds the effects modules bring */
     private val processors: ModuleProcessors,
+    /** for the built-in modules that read the phone's own library */
+    private val database: Provider<MusicDatabase>,
 ) {
     // the same file the switches always lived in, so nobody's choices are lost
     private val prefs = context.getSharedPreferences("source_modules", Context.MODE_PRIVATE)
@@ -179,7 +185,7 @@ class ModuleRegistry @Inject constructor(
 
     fun all(): List<MochyModule> = modules.map { it.first }
 
-    fun isEnabled(id: String): Boolean = prefs.getBoolean("enabled_$id", id == SourceModules.YouTubeId)
+    fun isEnabled(id: String): Boolean = prefs.getBoolean("enabled_$id", id == SourceModules.YouTubeId || id in OnByDefault)
 
     fun hasAcknowledgedScriptWarning(id: String): Boolean = prefs.getBoolean("script_warn_ack_$id", false)
 
@@ -632,7 +638,12 @@ class ModuleRegistry @Inject constructor(
     // ---- loading --------------------------------------------------------------------------------
 
     private fun load(): List<Pair<MochyModule, ModuleOrigin>> {
-        val builtIn = listOf<MochyModule>(AppleMusicModule(), MonochromeModule(), JioSaavnModule()).map { it to ModuleOrigin.BuiltIn }
+        val builtIn = listOf<MochyModule>(
+            AppleMusicModule(),
+            MonochromeModule(),
+            JioSaavnModule(),
+            OnDeviceModule(context) { database.get() },
+        ).map { it to ModuleOrigin.BuiltIn }
         val apps = discover()
         val savedCode = savedCodeModules()
         CodeModules.tidy(context, savedCode.map { it.optString("folder") }.toSet())
@@ -738,7 +749,7 @@ class ModuleRegistry @Inject constructor(
                 // don't let module apks reach mochy's vault, innertube, or backup classes
                 val loader = PathClassLoader(app.sourceDir, app.nativeLibraryDir, ApiOnlyParent(javaClass.classLoader!!))
                 val module = loader.loadClass(entry).getDeclaredConstructor().newInstance() as MochyModule
-                if (module.info.apiVersion != MODULE_API_VERSION) {
+                if (!isSupportedApiVersion(module.info.apiVersion)) {
                     Timber.tag(Tag).w("Skipping module $pkg: built for API ${module.info.apiVersion}, Mochy has $MODULE_API_VERSION")
                     null
                 } else if (!ModuleSanitizer.isValidModuleId(module.info.id)) {
@@ -760,7 +771,10 @@ class ModuleRegistry @Inject constructor(
     }
 
     companion object {
-        private val BuiltInIds = setOf(AppleMusicModule.Id, MonochromeModule.Id, JioSaavnModule.Id)
+        private val BuiltInIds = setOf(AppleMusicModule.Id, MonochromeModule.Id, JioSaavnModule.Id, OnDeviceModule.Id)
+
+        /** built-in modules that start switched on: Home has shelves on a fresh install */
+        private val OnByDefault = setOf(OnDeviceModule.Id)
         private const val Tag = "ModuleRegistry"
         private const val WebModulesKey = "web_modules"
         private const val LocalModulesKey = "local_modules"

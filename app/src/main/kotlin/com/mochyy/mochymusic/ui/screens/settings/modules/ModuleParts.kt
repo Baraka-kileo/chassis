@@ -148,6 +148,7 @@ internal fun featureIcon(feature: ModuleFeature): Int = when (feature) {
     ModuleFeature.Look -> R.drawable.palette
     ModuleFeature.Metadata -> R.drawable.info
     ModuleFeature.AudioProcessor -> R.drawable.graphic_eq
+    ModuleFeature.Home -> R.drawable.home
 }
 
 internal fun featureLabel(feature: ModuleFeature): Int = when (feature) {
@@ -156,6 +157,7 @@ internal fun featureLabel(feature: ModuleFeature): Int = when (feature) {
     ModuleFeature.Look -> R.string.module_adds_look
     ModuleFeature.Metadata -> R.string.module_adds_metadata
     ModuleFeature.AudioProcessor -> R.string.module_adds_audio
+    ModuleFeature.Home -> R.string.module_adds_home
 }
 
 /** "Songs · Lyrics", what a module adds in a few words */

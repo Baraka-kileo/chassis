@@ -35,7 +35,10 @@ import com.mochyy.mochymusic.constants.OfflineModeKey
 import com.mochyy.mochymusic.constants.InnerTubeCookieKey
 import com.mochyy.mochymusic.constants.QuickPicks
 import com.mochyy.mochymusic.constants.QuickPicksKey
+import com.mochyy.mochymusic.blocks.HomeBlock
+import com.mochyy.mochymusic.blocks.PlacedShelf
 import com.mochyy.mochymusic.db.MusicDatabase
+import com.mochyy.mochymusic.module.ItemRef
 import com.mochyy.mochymusic.db.entities.Album
 import com.mochyy.mochymusic.db.entities.LocalItem
 import com.mochyy.mochymusic.db.entities.Playlist
@@ -103,6 +106,7 @@ class HomeViewModel @Inject constructor(
     val database: MusicDatabase,
     val syncUtils: SyncUtils,
     musicImportService: com.mochyy.mochymusic.importer.MusicImportService,
+    private val homeBlock: HomeBlock,
 ) : ViewModel() {
     private val homeFeedCache = HomeFeedCache(context)
 
@@ -142,6 +146,9 @@ class HomeViewModel @Inject constructor(
     val recentlyPlayed = MutableStateFlow<List<LocalItem>?>(null)
 
     val mostPlayedSongsForHome = MutableStateFlow<List<Song>?>(null)
+
+    /** the shelves the modules that fill Home gave, drawn by their style (see blocks/HomeBlock) */
+    val blockShelves = MutableStateFlow<List<PlacedShelf>>(emptyList())
 
     val recentHistorySongs = MutableStateFlow<List<Song>?>(null)
 
@@ -550,6 +557,14 @@ class HomeViewModel @Inject constructor(
             .take(20)
     }
 
+    private suspend fun loadBlockShelves() {
+        blockShelves.value = homeBlock.load()
+    }
+
+    /** TEMPORARY until the Pages and Audio blocks: the old object or screen behind a shelf's ticket */
+    fun legacyItem(ref: ItemRef): Any? = homeBlock.legacyItem(ref)
+    fun legacyRoute(ref: ItemRef): String? = homeBlock.legacyRoute(ref)
+
     private suspend fun loadRecentHistory() {
         recentHistorySongs.value = database.recentEvents(15).first().map { it.song }.distinctBy { it.id }
     }
@@ -673,6 +688,7 @@ class HomeViewModel @Inject constructor(
         getQuickPicks()
         loadRecentlyPlayed()
         loadMostPlayedForHome()
+        loadBlockShelves()
         loadRecentHistory()
 
         forgottenFavorites.value = database.forgottenFavorites().first().distinctBy { it.id }
@@ -1206,6 +1222,11 @@ class HomeViewModel @Inject constructor(
     }
 
     init {
+
+        // a module that fills Home switched on or off, or one of its settings changed: ask again
+        viewModelScope.launch {
+            homeBlock.changes.collect { loadBlockShelves() }
+        }
 
         // every finished import brings new songs, playlists and likes: rebuild Home around them
         viewModelScope.launch {

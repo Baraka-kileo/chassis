@@ -4,7 +4,13 @@ package com.mochyy.mochymusic.module
 
 import java.io.File
 
-const val MODULE_API_VERSION = 3
+const val MODULE_API_VERSION = 4
+
+/** the oldest api version mochy still loads: each version since only added things, so older modules keep working */
+const val MIN_MODULE_API_VERSION = 3
+
+/** true for a module made for an api version this mochy can run */
+fun isSupportedApiVersion(version: Int): Boolean = version in MIN_MODULE_API_VERSION..MODULE_API_VERSION
 
 data class ModuleInfo(
     /** stable, lowercase: "applemusic" */
@@ -20,7 +26,7 @@ data class ModuleInfo(
 )
 
 /** what a module brings to mochy, one module can bring several; AudioProcessor is effects for the mixer, listed in the manifest's "audio" */
-enum class ModuleFeature { AudioSource, Lyrics, Look, Metadata, AudioProcessor }
+enum class ModuleFeature { AudioSource, Lyrics, Look, Metadata, AudioProcessor, Home }
 
 /** a module's own pictures: a square icon for its row and a wide banner over its page, each a link or a file path; null keeps mochy's own */
 interface ModuleArt : MochyModule {

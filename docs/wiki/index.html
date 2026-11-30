@@ -693,6 +693,66 @@ echo "built build/neon-night.mochyymodule.zip"</code></pre>
 <p>a module whose settings carry a look or a glass counts as a look, even with no look of its own.</p>
 </article>
 
+<article class="page" id="modules-home" data-group="Modules" data-title="Home shelves">
+<h1>Home shelves</h1>
+<p class="sub">put your own rows on the start screen</p>
+<p>a module can fill <b>Home</b>. you give mochy a list of <b>shelves</b> (a title and some items), and mochy draws them. mochy never knows what your shelves are called or where they come from. it only reads their shape. that's why a shelf from your module looks and feels like one of mochy's own.</p>
+<div class="flow"><div>Home opens<small>or a module is switched on</small></div><i>→</i><div>mochy asks every module that fills Home<small>all at once</small></div><i>→</i><div>it draws each shelf by its <code>style</code></div></div>
+<p>people stay in charge: your module gets a switch on its page, and turning it off takes its shelves off Home straight away. your <a href="#modules-settings">settings</a> show on that page too, and Home asks again the moment one changes.</p>
+
+<h2>The smallest Home module</h2>
+<pre><code class="kotlin">class MyHome : HomeModule {
+    override val info = ModuleInfo("my-home", "My shelves", "1.0", "A shelf of new songs")
+    override fun attach(host: ModuleHost) {}
+
+    override suspend fun home(request: HomeRequest): HomeResult {
+        val songs = listOf(
+            Item(ItemRef("my-home", "song-1"), ItemKind.SONG, "First song", subtitle = "Some artist", art = "https://…/1.jpg"),
+        )
+        return HomeResult(listOf(Shelf(id = "new", title = "New for you", items = songs, style = ShelfStyle.ROW)))
+    }
+}</code></pre>
+
+<h2>The shapes</h2>
+<div class="tbl"><table>
+<tr><th>shape</th><th>what it is</th></tr>
+<tr><td><code>Item</code></td><td>one thing on a shelf: <code>ref</code>, <code>kind</code>, <code>title</code>, and if you have them <code>subtitle</code>, <code>art</code> (a picture link), <code>durationMs</code>, <code>explicit</code>, <code>playable</code></td></tr>
+<tr><td><code>ItemRef</code></td><td>a ticket: your module's id and your own id for the thing. only you read the id. mochy hands the ticket back to you to open or play it</td></tr>
+<tr><td><code>ItemKind</code></td><td><code>song</code>, <code>album</code>, <code>artist</code>, <code>playlist</code>, and later <code>video</code>, <code>episode</code>, <code>book</code>. it's text, so a new kind never breaks an older mochy; one it doesn't know is drawn as a plain item</td></tr>
+<tr><td><code>Shelf</code></td><td><code>id</code> (the same forever, mochy keeps people's choices with it), <code>title</code> (in the person's language), <code>items</code>, <code>style</code>, and if you want <code>subtitle</code> and <code>more</code> (a "see all" ticket)</td></tr>
+<tr><td><code>HomeRequest</code></td><td>what mochy asks: <code>chip</code> (a filter people tapped) and <code>cursor</code> (null the first time, then your last <code>cursor</code> to get more)</td></tr>
+<tr><td><code>HomeResult</code></td><td>your answer: <code>shelves</code>, and if you have them <code>chips</code> and a <code>cursor</code> for more. null cursor means there is no more</td></tr>
+</table></div>
+
+<h2>Styles</h2>
+<div class="tbl"><table>
+<tr><th>style</th><th>looks like</th><th>good for</th></tr>
+<tr><td><code>row</code></td><td>squares that scroll sideways</td><td>albums, playlists</td></tr>
+<tr><td><code>round-row</code></td><td>circles that scroll sideways</td><td>artists</td></tr>
+<tr><td><code>list-grid</code></td><td>song lines in short columns that scroll sideways</td><td>many songs</td></tr>
+<tr><td><code>chart</code></td><td>the same, with a number in front of each line</td><td>top lists</td></tr>
+<tr><td><code>list</code>, <code>big-card</code>, <code>grid</code>, <code>chips</code></td><td>not drawn on their own yet: <code>list</code> shows as <code>list-grid</code>, the others as <code>row</code></td><td></td></tr>
+</table></div>
+<p>a style mochy doesn't know is drawn as a <code>row</code>, so you can use a newer style and older phones still show your shelf.</p>
+
+<h2>Be a good neighbour</h2>
+<ul>
+  <li><b>be quick.</b> mochy waits 8 seconds at most. after that your shelves are left out this time, and Home goes on without them.</li>
+  <li><b>failing is fine.</b> if <code>home</code> throws, only your shelves are missing. other modules' shelves still show.</li>
+  <li><b>keep ids stable.</b> people hide and move shelves by their <code>id</code>, so "new" stays "new" even when the title changes language.</li>
+  <li><b>no secrets in tickets.</b> a ticket's id can end up in logs. put a song's id there, never a token or a password.</li>
+  <li><b>empty shelves are dropped.</b> send what you have; mochy leaves out a shelf with no items.</li>
+</ul>
+
+<h2>What works today</h2>
+<ul>
+  <li>a module app (or a module built into mochy) can fill Home with <code>HomeModule</code>. it needs module api 4; mochy still loads modules made for api 3.</li>
+  <li>not yet: zips with their own code and web modules. their bridge doesn't carry shelves yet.</li>
+  <li>not yet: a tap that opens or plays <i>your</i> item. that needs the Pages and Audio blocks, which come next. for now only mochy's built-in <b>On this phone</b> module (the Most played shelf) can be tapped.</li>
+</ul>
+<p>the full plan for this block is in <code>docs/chassis/contract/HOME.md</code>.</p>
+</article>
+
 <article class="page" id="modules-install" data-group="Modules" data-title="Adding &amp; updating">
 <h1>Adding &amp; updating</h1>
 <p class="sub">four ways in, and the update button</p>
