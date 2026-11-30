@@ -973,6 +973,106 @@ export default {
 </ul>
 </article>
 
+<article class="page" id="modules-library" data-group="Modules" data-title="Library">
+<h1>Library</h1>
+<p class="sub">what people saved on your service, in their Library</p>
+<p>a module can show what the person saved on its service: liked songs, saved albums, their playlists, artists they follow. the answer is <b>shelves</b>, the same json as <a href="#modules-home">Home</a>. so a module that fills Home already knows how to fill Library.</p>
+
+<h2>Where you see it</h2>
+<ul>
+  <li><b>Library</b>, on the <b>All</b> tab: your shelves sit under the person's own music, with your module's name under each title. with no music saved on the phone, they're the whole Library.</li>
+  <li>any page a look builds, with <code>{ "type": "shelves", "from": "library" }</code> (see <a href="#modules-shelves-block">shelves on any page</a>).</li>
+</ul>
+
+<h2>How it works</h2>
+<div class="flow"><div>Library opens<small>or a module goes on</small></div><i>→</i><div>the app asks every module with a library<small>all at once</small></div><i>→</i><div>GET library<small>your shelves</small></div><i>→</i><div>shown under the person's music</div></div>
+<p>taps work like everywhere: a song plays, the rest opens its <a href="#modules-pages-play">page</a>.</p>
+
+<h2>The smallest library</h2>
+<p><code>manifest.json</code> lists it:</p>
+<pre><code class="json">{ "id": "my-shelves", "name": "My shelves", "version": "1.0", "resources": ["library", "page", "tracks"] }</code></pre>
+<p><code>library</code>:</p>
+<pre><code class="json">{
+  "shelves": [
+    { "id": "playlists", "title": "Your playlists", "style": "row", "items": [
+      { "id": "mix", "kind": "playlist", "title": "My mix", "subtitle": "12 songs", "playable": true }
+    ] },
+    { "id": "liked", "title": "Liked songs", "style": "list-grid", "items": [
+      { "id": "s1", "title": "Blinding Lights", "subtitle": "The Weeknd", "playable": true }
+    ] }
+  ]
+}</code></pre>
+<p>a static file works when the list is the same for everyone. a library that belongs to one person needs their account, so it needs a server (or, later, a script on the phone).</p>
+
+<h2>Parameters</h2>
+<div class="table"><table>
+<tr><th>parameter</th><th>what it is</th></tr>
+<tr><td><code>kind</code></td><td>only this kind: <code>song</code>, <code>album</code>, <code>artist</code> or <code>playlist</code>. left out, answer a few shelves of everything</td></tr>
+<tr><td><code>cursor</code></td><td>for more, like Home (not asked for yet)</td></tr>
+<tr><td>every setting</td><td>your manifest's settings, as on every call</td></tr>
+</table></div>
+
+<h2>Rules the app checks</h2>
+<div class="table"><table>
+<tr><th>rule</th><th>what happens</th></tr>
+<tr><td>answer within 10 seconds</td><td>your shelves are left out this time; the person's own music never waits</td></tr>
+<tr><td>nobody signed in, nothing saved</td><td>answer <code>{ "shelves": [] }</code>: nothing shows</td></tr>
+<tr><td>explicit items</td><td>hidden when the person hides explicit songs</td></tr>
+</table></div>
+
+<h2>What works today</h2>
+<ul>
+  <li>servers, plain files, zips with code and module apps (<code>LibraryModule</code>).</li>
+  <li>not yet: saving and unsaving from the app (the heart button), and the Songs / Albums / Playlists tabs asking by <code>kind</code>.</li>
+</ul>
+</article>
+
+<article class="page" id="modules-radio" data-group="Modules" data-title="Radio">
+<h1>Radio</h1>
+<p class="sub">keep the music going after your songs end</p>
+<p>when the songs someone played from your module run out, the app asks for <b>more like the last one</b>. you answer with songs, the same way as <a href="#modules-pages-play">tracks</a>. the app finds each one and plays it from the person's own audio sources.</p>
+
+<h2>Where you see it</h2>
+<p>in the queue. play a song, an album or a playlist from a module, let it reach the end, and the radio's songs follow. it only runs while <b>autoplay</b> is on, like every radio in the app.</p>
+
+<h2>How it works</h2>
+<div class="flow"><div>the module's songs end</div><i>→</i><div>that module's radio<small>if it has one</small></div><i>→</i><div>else the first radio module that's on</div><i>→</i><div>else the app's usual radio</div></div>
+
+<h2>GET radio</h2>
+<p>the app sends the seed song as query parameters:</p>
+<div class="table"><table>
+<tr><th>parameter</th><th>what it is</th></tr>
+<tr><td><code>title</code>, <code>artist</code></td><td>the song to find more like. always sent</td></tr>
+<tr><td><code>album</code>, <code>isrc</code>, <code>duration</code></td><td>when known (duration in seconds)</td></tr>
+<tr><td><code>id</code></td><td>your own ticket for the song, when it was yours</td></tr>
+<tr><td><code>cursor</code></td><td>the cursor of your last answer, to get the next part</td></tr>
+</table></div>
+<p>answer with songs, and a cursor while there are more:</p>
+<pre><code class="json">{
+  "tracks": [
+    { "id": "r1", "title": "Dancing Queen", "artist": "ABBA", "duration": 231 },
+    { "id": "r2", "title": "Mr. Brightside", "artist": "The Killers", "duration": 222 }
+  ],
+  "cursor": "part-2"
+}</code></pre>
+<p>a song has the fields of <a href="#modules-pages-play">tracks</a>. leave the cursor out on the last part.</p>
+
+<h2>Rules the app checks</h2>
+<div class="table"><table>
+<tr><th>rule</th><th>what happens</th></tr>
+<tr><td>answer within 15 seconds</td><td>the app's usual radio plays instead</td></tr>
+<tr><td>no songs, no cursor, or the same cursor again</td><td>your radio is done; the app's usual radio takes over</td></tr>
+<tr><td>songs already in the queue</td><td>skipped, so a radio never loops</td></tr>
+<tr><td>autoplay off</td><td>the queue just ends</td></tr>
+</table></div>
+
+<h2>What works today</h2>
+<ul>
+  <li>servers, zips with code and module apps (<code>RadioModule</code>). a static <code>radio</code> file works too, as a fixed "after these, play these" list.</li>
+  <li>not yet: "start radio" from a song's menu.</li>
+</ul>
+</article>
+
 <article class="page" id="modules-shelves-block" data-group="Modules" data-title="Shelves on any page">
 <h1>Shelves on any page</h1>
 <p class="sub">the <code>shelves</code> page block: rebuild Home, or any page, in json</p>
@@ -988,6 +1088,7 @@ export default {
 <tr><td><code>home</code></td><td>every module's Home shelves, in the person's order, hidden ones left out. it updates when a module goes on or off</td><td>nothing</td></tr>
 <tr><td><code>page</code></td><td>the shelves of one module's page</td><td><code>module</code> (its id, like <code>my-shelves</code>) and <code>id</code> (the ticket)</td></tr>
 <tr><td><code>search</code></td><td>every module's answer to a search</td><td><code>query</code>. placeholders work: <code>{nowArtist}</code> follows the playing song</td></tr>
+<tr><td><code>library</code></td><td>what the person saved on their modules' services (<a href="#modules-library">library</a>)</td><td>nothing</td></tr>
 </table></div>
 
 <h2>Fields</h2>
@@ -1036,12 +1137,15 @@ with plain JSON, served from a web address. No code runs inside the app.
 
 FILES (a folder; the app adds it from the link to manifest.json)
   manifest.json   {"id","name","version","description","author","icon",
-                   "resources": any of ["home","find","page","tracks"],
+                   "resources": any of ["home","find","library","radio","page","tracks"],
                    "settings": optional list}
   home            GET -> {"shelves":[Shelf]}                 shelves for Home
   find?q=…        GET -> {"shelves":[Shelf]}                 search results (needs a server)
   page/&lt;id&gt;       GET -> {"header":Header,"shelves":[Shelf]} the page a ticket opens
   tracks/&lt;id&gt;     GET -> [Track]                          the songs a ticket plays
+  library?kind=   GET -> {"shelves":[Shelf]}                 what the person saved
+  radio?title=&amp;artist=  GET -> {"tracks":[Track],"cursor"}  more songs like a seed (needs a server
+                                                         to follow the seed; a static file is a fixed list)
 Static files have no ".json" ending. A server gets every setting as a query parameter.
 
 SHAPES
@@ -1056,7 +1160,7 @@ SHAPES
 TAPS: a song plays tracks/&lt;id&gt;; anything else opens page/&lt;id&gt;. The app finds each song
 and plays it from the person's own audio sources (hi-res too).
 
-RULES the app checks: home and find answer within 8 s, page and tracks within 15 s;
+RULES the app checks: home and find answer within 8 s, library 10 s, page, tracks and radio 15 s;
 invalid JSON = no shelves; tickets are stamped with this module; art must be https;
 a queue holds 100 songs. No secrets in ids. No paywalls, no ads. Keep the credit to
 Mochy Music and Chassis.

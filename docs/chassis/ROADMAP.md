@@ -5,13 +5,19 @@ here and the builder guide in `docs/wiki/` (see rule 9 in [RULES.md](RULES.md)).
 
 | Step | What | Done when |
 |---|---|---|
-| 1 | **Contract first.** Grow Mochy's `modules/api` and the bridge with the new block shapes, as optional jobs (the version stays 3). | The shapes compile, and the bridge test passes. |
-| 2 | **Block layer.** A part of the app that asks the modules for each block and collects the answers. | Home can ask "who fills Home?" and get a list. |
-| 3 | **Wrap YouTube.** Put the existing YouTube code inside a module. No rewrite. | Home looks the same as before, but its shelves come from the YouTube module. |
-| 4 | **Move screens one at a time:** Home, Search, pages, Library, radio, settings. | Each screen draws only from blocks. |
+| 1 | **Contract first.** Grow Mochy's `modules/api` and the bridge with the new block shapes, as optional jobs (the version stays 3). | The shapes compile, and the bridge test passes. **Done.** |
+| 2 | **Block layer.** A part of the app that asks the modules for each block and collects the answers. | Home can ask "who fills Home?" and get a list. **Done** (Home, Search, Pages, Play). |
+| 3 | **Every screen becomes a block:** Library and Radio join Home, Search and Pages. Page blocks read module data. | Each main screen can be filled by a module. |
+| 4 | **The script source:** a JS engine in the app (quickjs-kt) with a guarded `fetch`, for services that need a login. | A script module can log in and fill Home; its token never leaves the phone. |
 | 5 | **Spotify module.** It fills every block alone. | The Spotify module alone gives a full Spotify app. |
-| 6 | **YouTube becomes removable.** | The app builds and runs with the YouTube module switched off or removed. |
-| 7 | **Later:** blending, a recommendation mixer, other media (video, podcasts, books), the new design. | — |
+| 6 | **Wrap YouTube.** Move the existing YouTube code into a module, block by block. No rewrite. | Home looks the same as before, but its shelves come from the YouTube module. |
+| 7 | **YouTube becomes removable.** | The app builds and runs with the YouTube module switched off or removed. |
+| 8 | **Later:** blending, a recommendation mixer, other media (video, podcasts, books), the new design. | — |
+
+**Why Spotify comes before wrapping YouTube** (changed 2026-12-01, agreed with the owner):
+wrapping YouTube only moves code that already works, and nobody sees a change. Spotify alone
+filling the app is the real test of the shapes. If a shape is wrong, Spotify shows it, and it's
+cheaper to fix before 23 YouTube places depend on it.
 
 ## Where we are
 
@@ -28,14 +34,12 @@ here and the builder guide in `docs/wiki/` (see rule 9 in [RULES.md](RULES.md)).
   **`shelves` page block** lets a look rebuild Home in JSON. The api went back to 3 (no clash
   with Mochy 9). Docs: [contract/SEARCH.md](contract/SEARCH.md), [ENGINEERING.md](ENGINEERING.md),
   and the builder wiki pages.
-- **Next, in this order:**
-  1. Page blocks take a module source (`"source": "module:<id>/<ticket>"` on `songs`,
-     `albums`, `playlists`, `artists`).
-  2. Library and Radio blocks, with the same shapes.
-  3. Step 3: wrap YouTube's Home feed as a module (23 places, its own plan first), then its
-     Search and pages.
-  4. Matching as a module job.
-  5. The script source (below), then the Spotify module.
+- **Fix batch done (tested on a phone):** covers for module items with no picture, found
+  songs remembered (a second tap plays at once), Mochy's store card hidden in this fork.
+- **Step 3 done:** Library and Radio blocks (contract/LIBRARY-RADIO.md). Page blocks reading
+  module data was dropped: the `shelves` block already does it (ENGINEERING.md, section 4).
+- **Next:** step 4 (the script source), then step 5 (Spotify).
+- Every built thing waits in [TEST-CHECKLIST.md](TEST-CHECKLIST.md) for a phone test.
 
 ## Decision: the script source (for login services)
 

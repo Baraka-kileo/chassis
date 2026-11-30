@@ -31,6 +31,8 @@ my-module/
 ├── manifest.json     what the module is and what it answers
 ├── home              GET: the shelves for Home
 ├── find              GET find?q=…: the shelves for a search (a server only)
+├── library           GET: what the person saved, as shelves
+├── radio             GET radio?title=&artist=: more songs like a seed
 ├── page/
 │   └── <id>          GET: the page for one ticket (an album, a playlist, a "see all")
 └── tracks/
@@ -55,7 +57,7 @@ fly. Static files are just files with these names, with no `.json` at the end.
 }
 ```
 
-`resources` lists what the module answers: any of `home`, `find`, `page`, `tracks`. Leave
+`resources` lists what the module answers: any of `home`, `find`, `library`, `radio`, `page`, `tracks`. Leave
 out what you don't have: a module with only shelves lists `["home"]`.
 
 ### home
@@ -146,6 +148,20 @@ name under each title. No results: `{"shelves": []}`. Search needs a server, bec
 static file can't read the words. (The name is `find` because `search` is already the call a
 song source answers.)
 
+### library
+
+Answers with **the same JSON as `home`**: what the person saved (liked songs, their
+playlists). It shows in Library under their own music. `?kind=song|album|artist|playlist`
+asks for one kind. Nothing saved or nobody signed in: `{"shelves": []}`.
+
+### radio
+
+When songs from this module run out, the app asks for more like the last one:
+`GET radio?title=…&artist=…` (plus `album`, `isrc`, `duration` in seconds, `id` when the
+song was this module's, and `cursor`). Answer `{"tracks": [ … ], "cursor": "…"}` with songs
+shaped like `tracks/<id>`. Leave the cursor out on the last part. A static `radio` file is
+a fixed "after these, play these" list.
+
 ## With a server: settings, more and filters
 
 A server gets extra information as query parameters on every request:
@@ -169,7 +185,7 @@ Settings in the manifest:
 
 | rule | what happens |
 |---|---|
-| answer `home` and `find` within 8 seconds, `page` and `tracks` within 15 | a slow answer is left out this time, and the other modules' shelves still show |
+| answer `home` and `find` within 8 seconds, `library` within 10, `page`, `tracks` and `radio` within 15 | a slow answer is left out this time, and the other modules' shelves still show |
 | answer with valid JSON | anything else counts as "no shelves", never a crash |
 | tickets belong to the module that sent them | the app stamps every ticket with your module, so you can't open another module's tickets |
 | pictures must be `https://` links | other links are dropped |
@@ -198,6 +214,8 @@ And three rules from the project:
 - [ ] A tap on a song plays it. A tap on an album or playlist opens its page.
 - [ ] "See all" opens the `more` page.
 - [ ] With `find`: a search shows the module's shelves at the top of the results.
+- [ ] With `library`: the shelves show in Library, on the All tab.
+- [ ] With `radio` and autoplay on: after the module's songs end, the radio's songs play.
 
 ---
 
@@ -205,5 +223,5 @@ And three rules from the project:
 
 The app only runs Kotlin modules that are signed with the same key as the app. So this is
 for people who build Chassis from its code. Implement `HomeModule`, `SearchModule`,
-`PageModule` and `PlayModule` from `com.mochyy.mochymusic.module` (module api 3, the jobs are optional). The full example is
+`LibraryModule`, `RadioModule`, `PageModule` and `PlayModule` from `com.mochyy.mochymusic.module` (module api 3, the jobs are optional). The full example is
 `modules/sample-home` in the Chassis repository.

@@ -64,10 +64,12 @@ same, and the source picks its rung.** A module never needs code just to show so
    `{ "type": "shelves", "from": "home" }` draws every module's Home shelves, in the person's
    order. Then a look can rebuild the whole Home in JSON, and Arrange Home shelves stays the
    simple way.
-2. **Page blocks take a module source.** `"source": "module:<id>/<ticket>"` on `songs`, `albums`,
-   `playlists`, `artists` reads a module's page through the Pages block.
-3. **Search, Library and Radio become blocks** with the same shapes (`SearchModule.search(query)`
-   returns shelves).
+2. ~~Page blocks take a module source.~~ **Decided against (2026-12-01):** the `shelves` block
+   (`from: home | page | search | library`) already brings any module's data into any page.
+   A second path on `songs` and `albums` would be two ways to do one thing. Module data enters
+   layout through `shelves` only; new looks for it are new shelf styles.
+3. **Search, Library and Radio are blocks** (built): Search and Library answer with shelves,
+   Radio with songs, through the queue's own radio hook.
 4. **Wrap YouTube** as the first built-in source for each block. It is unplugged when every block
    has it as a module.
 5. **A script source** for login services, after the blocks exist.

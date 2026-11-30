@@ -26,7 +26,7 @@ input:
 | Home | "What do I show now?" | nothing |
 | Search | "What matches this text?" | the text, and later filters |
 | Pages | "Show this one thing." | one item (an album, artist, playlist) |
-| Library | "What did the user save?" | the user's account and the phone's own data |
+| Library | the user's saved items | **Block**: `LibraryModule`, shown under the phone's own library. Saving from the app is next |
 
 So you can pick YouTube for Home, Spotify for Search and only your phone for Library.
 If these were one block, you could not do that.
@@ -43,7 +43,7 @@ queue that plays after a song.
 | Pages | the shelves of one album, artist or playlist | **Block**: `PageModule` for module tickets. YouTube's pages are still fixed |
 | Play | the songs a ticket plays | **Block**: `PlayModule` |
 | Library | the user's saved items | Local database plus YouTube account |
-| Recommendations | "more like this" items, radio | Fixed, YouTube |
+| Recommendations | "more like this" items, radio | **Block**: `RadioModule` continues a module's queue. YouTube's radio is the fallback |
 | Audio source | a stream for a song, hi-res too (codec, sample rate) | **Module**: `SourceModule` (`AudioSource`) |
 | Matching | finds the song the player knows | **Block** in the app (`MatchingBlock`), not a module job yet |
 | Lyrics | lyrics text | **Module**: `LyricsModule` |
