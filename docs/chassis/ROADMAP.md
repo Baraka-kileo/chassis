@@ -1,6 +1,7 @@
 # Roadmap: wrap first, unplug later
 
-Each step ends with an app that builds and plays music.
+Each step ends with an app that builds and plays music, and with updated docs: the plan
+here and the builder guide in `docs/wiki/` (see rule 9 in [RULES.md](RULES.md)).
 
 | Step | What | Done when |
 |---|---|---|

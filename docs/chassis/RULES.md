@@ -20,3 +20,11 @@ These rules hold for every change in Chassis.
 7. **No paywalls.** The app and its modules stay free.
 8. **Document what can change.** Each block, shape and setting that a module can change
    goes in these docs.
+9. **Each working step ends with docs for builders.** Other people build modules on this
+   system. When a step works, we update two places:
+   - our plan in `docs/chassis/`, and
+   - the builder guide in `docs/wiki/` (Mochy's existing module pages), so a person can
+     build a module from it.
+   Write for the builder: simple words, a small working example, and the safe way to do
+   it (what a module must never do, how the app protects the user). Think of the user
+   too: simple, friendly and safe comes before clever.
