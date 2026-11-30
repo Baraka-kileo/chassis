@@ -1,7 +1,7 @@
 # The Home block contract (draft)
 
 Status: **first proof built** (branch `proof/home-block`). The shapes below are now real
-code in `modules/api/.../module/Home.kt`, module api version 4. See "What the proof
+code in `modules/api/.../module/Home.kt`, an optional job, so the module api stays 3. See "What the proof
 built" at the end. The names can still change until the Spotify module uses them.
 
 The same shapes (item, shelf, style) also serve Search, Pages and Library. Only the
@@ -86,7 +86,9 @@ data class HomeResult(
 )
 ```
 
-- This changes the contract, so `MODULE_API_VERSION` goes from 3 to 4.
+- ~~This changes the contract, so `MODULE_API_VERSION` goes from 3 to 4.~~ Changed: by Mochy's
+  own rules an optional interface needs no bump, and Mochy 9 already uses "4" for its catalog
+  packs. The api stays 3 (see ENGINEERING.md, section 2).
 - The bridge (`modules/bridge/Wire.kt`) must learn to send `Item`, `Shelf` and
   `HomeResult`, so that a module in its own app can fill Home too.
 

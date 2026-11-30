@@ -1,0 +1,33 @@
+{
+  "id": "sample-home-page",
+  "name": "Sample Home page",
+  "version": "1.0",
+  "description": "Rebuilds Home as a page made of JSON, with the shelves from your other modules inside it. Turn off 'Use this Home' to get the normal Home back.",
+  "author": "Chassis (a fork of Mochy Music by realidkroo)",
+  "settings": [
+    { "key": "useHome", "label": "Use this Home", "type": "toggle", "default": "true" }
+  ],
+  "pages": [
+    {
+      "id": "home-ui",
+      "title": "Home",
+      "replaces": ["home"],
+      "when": "useHome",
+      "header": false,
+      "background": { "type": "playingCover", "blur": 52, "dim": 0.55 },
+      "blocks": [
+        { "type": "heading", "text": "Listen now" },
+        { "type": "searchBar", "glass": 20 },
+        { "type": "nowPlaying", "glass": 24, "showControls": true },
+        { "type": "shelves", "from": "home", "limit": 8, "captions": true,
+          "empty": "Turn on a module that fills Home (like Sample shelves) to see shelves here." },
+        { "type": "heading", "text": "More from {nowArtist}" },
+        { "type": "shelves", "from": "search", "query": "{nowArtist}", "limit": 2, "lines": 4,
+          "empty": "Play a song, and turn on a module that searches, to see more here." },
+        { "type": "heading", "text": "Your playlists" },
+        { "type": "playlists", "source": "all", "layout": "row" },
+        { "type": "original", "text": "Open the normal Home" }
+      ]
+    }
+  ]
+}

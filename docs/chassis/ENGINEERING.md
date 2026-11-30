@@ -97,3 +97,6 @@ a copy button. "For devs" notes go in `docs/chassis/`, not in the wiki.
   pushes back; change only when they bring a new fact, and say which fact changed it.
 - **Batches, tested together.** Build a whole step, compile it, run its tests, then report once.
 - **Every step ends with:** compile, tests, docs, a short plain report, and what is not done.
+- **The Kotlin compile doesn't check resources.** A new string in `res/values/` can still break
+  the APK (an `'` must be written `\'`). Before you hand over an APK, run
+  `:app:assembleArm64FossDebug`, not only `compileArm64FossDebugKotlin`.

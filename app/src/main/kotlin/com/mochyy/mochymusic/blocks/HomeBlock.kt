@@ -3,12 +3,14 @@
 
 package com.mochyy.mochymusic.blocks
 
+import android.content.Context
 import com.mochyy.mochymusic.module.HomeModule
 import com.mochyy.mochymusic.module.HomeRequest
 import com.mochyy.mochymusic.module.ItemRef
 import com.mochyy.mochymusic.module.ModuleFeature
 import com.mochyy.mochymusic.module.Shelf
 import com.mochyy.mochymusic.modules.ModuleRegistry
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -29,6 +31,7 @@ fun Shelf.ownedBy(moduleId: String): Shelf = copy(
 
 @Singleton
 class HomeBlock @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val registry: ModuleRegistry,
     /** the person's hidden shelves and order */
     val layout: HomeLayout,
@@ -60,7 +63,7 @@ class HomeBlock @Inject constructor(
     suspend fun loadAll(): List<PlacedShelf> = layout.arrange(ask(HomeRequest()), withHidden = true)
 
     private suspend fun ask(request: HomeRequest): List<PlacedShelf> =
-        askForShelves(fillers(), TimeoutMs, Tag) { it.home(request) }
+        askForShelves(fillers(), TimeoutMs, Tag, context) { it.home(request) }
 
     /** TEMPORARY, see [LegacyItems]: the app's old object behind a ticket */
     fun legacyItem(ref: ItemRef): Any? = (registry.module(ref.moduleId) as? LegacyItems)?.legacyItem(ref)

@@ -3,7 +3,11 @@
 
 package com.mochyy.mochymusic.blocks
 
+import android.content.Context
+import com.mochyy.mochymusic.constants.HideExplicitKey
 import com.mochyy.mochymusic.module.HomeResult
+import com.mochyy.mochymusic.utils.dataStore
+import com.mochyy.mochymusic.utils.get
 import com.mochyy.mochymusic.module.MochyModule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -13,13 +17,18 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
-/** the shelves of every module's answer, stamped with their module, empty ones dropped, in the modules' order */
+/**
+ * The shelves of every module's answer, stamped with their module, in the modules' order. When the
+ * person hides explicit songs, explicit items are taken out. A shelf left empty is dropped.
+ */
 internal suspend fun <M : MochyModule> askForShelves(
     modules: List<M>,
     timeoutMs: Long,
     tag: String,
+    context: Context,
     call: suspend (M) -> HomeResult,
 ): List<PlacedShelf> = withContext(Dispatchers.IO) {
+    val hideExplicit = context.dataStore.get(HideExplicitKey, false)
     coroutineScope {
         modules.map { module ->
             async {
@@ -29,6 +38,7 @@ internal suspend fun <M : MochyModule> askForShelves(
                         .getOrNull()
                 }
                 result?.shelves.orEmpty()
+                    .map { shelf -> if (hideExplicit) shelf.copy(items = shelf.items.filterNot { it.explicit }) else shelf }
                     .filter { it.items.isNotEmpty() }
                     .map { PlacedShelf(module.info.id, it.ownedBy(module.info.id)) }
             }

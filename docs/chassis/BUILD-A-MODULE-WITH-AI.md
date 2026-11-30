@@ -30,6 +30,7 @@ Every module is a folder. The app adds it from the link to its `manifest.json`.
 my-module/
 ├── manifest.json     what the module is and what it answers
 ├── home              GET: the shelves for Home
+├── find              GET find?q=…: the shelves for a search (a server only)
 ├── page/
 │   └── <id>          GET: the page for one ticket (an album, a playlist, a "see all")
 └── tracks/
@@ -54,8 +55,8 @@ fly. Static files are just files with these names, with no `.json` at the end.
 }
 ```
 
-`resources` lists what the module answers. Leave out what you don't have: a module with
-only shelves lists `["home"]`.
+`resources` lists what the module answers: any of `home`, `find`, `page`, `tracks`. Leave
+out what you don't have: a module with only shelves lists `["home"]`.
 
 ### home
 
@@ -137,6 +138,14 @@ One entry for a song, many for an album or a mix. `duration` is in seconds (or g
 `durationMs`). `album` and `isrc` help the app find the exact song. The app finds the song
 and plays it from the audio sources the person put first, including hi-res sources.
 
+### find (search)
+
+`GET find?q=<what the person typed>` answers with **the same JSON as `home`**:
+`{"shelves": [...]}`. The shelves show at the top of the search results, with the module's
+name under each title. No results: `{"shelves": []}`. Search needs a server, because a
+static file can't read the words. (The name is `find` because `search` is already the call a
+song source answers.)
+
 ## With a server: settings, more and filters
 
 A server gets extra information as query parameters on every request:
@@ -160,11 +169,12 @@ Settings in the manifest:
 
 | rule | what happens |
 |---|---|
-| answer `home` within 8 seconds, `page` and `tracks` within 15 | a slow answer is left out this time, and the other modules' shelves still show |
+| answer `home` and `find` within 8 seconds, `page` and `tracks` within 15 | a slow answer is left out this time, and the other modules' shelves still show |
 | answer with valid JSON | anything else counts as "no shelves", never a crash |
 | tickets belong to the module that sent them | the app stamps every ticket with your module, so you can't open another module's tickets |
 | pictures must be `https://` links | other links are dropped |
 | a queue holds up to 100 songs | longer lists are cut |
+| `"explicit": true` items | hidden on Home and in Search when the person hides explicit songs |
 
 And three rules from the project:
 
@@ -176,7 +186,7 @@ And three rules from the project:
 
 1. Put the folder online. For GitHub: push it to a public repository. The link to paste is
    `https://raw.githubusercontent.com/<you>/<repo>/<branch>/<folder>/manifest.json`.
-2. In Chassis: **Settings → Modules → Add more → paste the link**.
+2. In Chassis: **Settings → Modules → Add a module → paste the link**.
 3. Turn the module on. Its shelves show on Home.
 4. **Settings → Modules → Arrange Home shelves** lists them. Hide, move or restyle them
    there.
@@ -187,12 +197,13 @@ And three rules from the project:
 - [ ] The shelves show on Home after you turn it on, and leave when you turn it off.
 - [ ] A tap on a song plays it. A tap on an album or playlist opens its page.
 - [ ] "See all" opens the `more` page.
+- [ ] With `find`: a search shows the module's shelves at the top of the results.
 
 ---
 
 ### Extra: a module in Kotlin (only for people who build Chassis themselves)
 
 The app only runs Kotlin modules that are signed with the same key as the app. So this is
-for people who build Chassis from its code. Implement `HomeModule`, `PageModule` and
-`PlayModule` from `com.mochyy.mochymusic.module` (module api 3, the jobs are optional). The full example is
+for people who build Chassis from its code. Implement `HomeModule`, `SearchModule`,
+`PageModule` and `PlayModule` from `com.mochyy.mochymusic.module` (module api 3, the jobs are optional). The full example is
 `modules/sample-home` in the Chassis repository.

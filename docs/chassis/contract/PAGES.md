@@ -1,6 +1,6 @@
 # The Pages, Play and Matching blocks
 
-Status: **built** on branch `proof/home-block`, module api version 4. The code is in
+Status: **built** on branch `proof/home-block`. Optional jobs, so the module api stays 3. The code is in
 `modules/api/.../module/Pages.kt` (shapes) and `app/.../blocks/PageBlock.kt` and
 `MatchingBlock.kt` (the app side).
 

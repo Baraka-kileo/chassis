@@ -695,116 +695,379 @@ echo "built build/neon-night.mochyymodule.zip"</code></pre>
 
 <article class="page" id="modules-home" data-group="Modules" data-title="Home shelves">
 <h1>Home shelves</h1>
-<p class="sub">put your own rows on the start screen</p>
-<p>a module can fill <b>Home</b>. you give mochy a list of <b>shelves</b> (a title and some items), and mochy draws them. mochy never knows what your shelves are called or where they come from. it only reads their shape. that's why a shelf from your module looks and feels like one of mochy's own.</p>
-<div class="flow"><div>Home opens<small>or a module is switched on</small></div><i>→</i><div>mochy asks every module that fills Home<small>all at once</small></div><i>→</i><div>it draws each shelf by its <code>style</code></div></div>
-<p>people stay in charge: your module gets a switch on its page, and turning it off takes its shelves off Home straight away. your <a href="#modules-settings">settings</a> show on that page too, and Home asks again the moment one changes.</p>
+<p class="sub">put your own rows on the start screen, with no code</p>
+<p>a <b>shelf</b> is one row on Home: a title and some items (songs, albums, artists, playlists). a module can send Home as many shelves as it likes. the app draws them with its own parts, so your shelf looks like it was always there. the app never knows what your shelves are called or where they come from, it only reads their shape.</p>
 
-<h2>The smallest Home module</h2>
-<pre><code class="kotlin">class MyHome : HomeModule {
-    override val info = ModuleInfo("my-home", "My shelves", "1.0", "A shelf of new songs")
-    override fun attach(host: ModuleHost) {}
+<h2>Where you see it</h2>
+<ul>
+  <li><b>Home</b>: your shelves sit with the other shelves, in the order the person picks.</li>
+  <li><b>settings → modules → arrange home shelves</b>: every shelf from every module. people hide one, move it up or down, and pick how it's drawn (<b>show as</b>).</li>
+  <li>your module's page: one switch. off takes every shelf of yours off Home straight away.</li>
+</ul>
 
-    override suspend fun home(request: HomeRequest): HomeResult {
-        val songs = listOf(
-            Item(ItemRef("my-home", "song-1"), ItemKind.SONG, "First song", subtitle = "Some artist", art = "https://…/1.jpg"),
-        )
-        return HomeResult(listOf(Shelf(id = "new", title = "New for you", items = songs, style = ShelfStyle.ROW)))
-    }
+<h2>How it works</h2>
+<div class="flow"><div>Home opens<small>or a module goes on</small></div><i>→</i><div>the app asks every module<small>all at once</small></div><i>→</i><div>GET home<small>your shelves</small></div><i>→</i><div>the person's order<small>hidden ones out</small></div><i>→</i><div>drawn by style</div></div>
+<p>every item carries a <b>ticket</b>: your own id for it. when someone taps an item, the app hands the ticket back to you. a song plays, anything else opens as a page. that part is on <a href="#modules-pages-play">pages &amp; play</a>.</p>
+
+<h2>Files</h2>
+<pre><code>my-shelves/
+├── manifest.json     // what the module is, and "resources": ["home", ...]
+├── icon.png          // optional
+├── home              // GET: the shelves (a file named home, no .json)
+├── page/
+│   └── mix           // GET: the page for the ticket "mix"
+└── tracks/
+    ├── mix           // GET: the songs the ticket "mix" plays
+    └── s1            // GET: the song the ticket "s1" plays</code></pre>
+<p>that's a whole module as <b>plain files</b>. put the folder in a public github repository, and people add it by pasting the link to its manifest:<br><code>https://raw.githubusercontent.com/you/repo/main/my-shelves/manifest.json</code>. no server, no zip, no code. a server works the same way: answer <code>GET /home</code> with the same json.</p>
+
+<h2>Your first Home module</h2>
+<p><b>1.</b> <code>manifest.json</code>:</p>
+<pre><code class="json">{
+  "id": "my-shelves",
+  "name": "My shelves",
+  "version": "1.0",
+  "description": "Songs I like, on Home",
+  "author": "you",
+  "resources": ["home", "page", "tracks"]
 }</code></pre>
+<p><b>2.</b> <code>home</code>:</p>
+<pre><code class="json">{
+  "shelves": [
+    {
+      "id": "picks",
+      "title": "My picks",
+      "style": "list-grid",
+      "more": "mix",
+      "items": [
+        { "id": "s1", "kind": "song", "title": "Blinding Lights", "subtitle": "The Weeknd", "playable": true },
+        { "id": "s2", "kind": "song", "title": "Levitating", "subtitle": "Dua Lipa", "playable": true }
+      ]
+    },
+    {
+      "id": "mixes",
+      "title": "My mixes",
+      "style": "row",
+      "items": [ { "id": "mix", "kind": "playlist", "title": "My mix", "subtitle": "2 songs", "playable": true } ]
+    }
+  ]
+}</code></pre>
+<p><b>3.</b> add the <code>page/mix</code> and <code>tracks/…</code> files from <a href="#modules-pages-play">pages &amp; play</a>, push it to github, then in chassis: <b>settings → modules → add a module → paste the link</b>. turn it on, and go to Home.</p>
+<div class="note">a full copy of this module is in the chassis repository under <code>docs/modules/sample-shelves</code>, so you can paste <code>https://raw.githubusercontent.com/Baraka-kileo/chassis/proof/home-block/docs/modules/sample-shelves/manifest.json</code> to try it right now.</div>
 
-<h2>The shapes</h2>
-<div class="tbl"><table>
-<tr><th>shape</th><th>what it is</th></tr>
-<tr><td><code>Item</code></td><td>one thing on a shelf: <code>ref</code>, <code>kind</code>, <code>title</code>, and if you have them <code>subtitle</code>, <code>art</code> (a picture link), <code>durationMs</code>, <code>explicit</code>, <code>playable</code></td></tr>
-<tr><td><code>ItemRef</code></td><td>a ticket: your module's id and your own id for the thing. only you read the id. mochy hands the ticket back to you to open or play it</td></tr>
-<tr><td><code>ItemKind</code></td><td><code>song</code>, <code>album</code>, <code>artist</code>, <code>playlist</code>, and later <code>video</code>, <code>episode</code>, <code>book</code>. it's text, so a new kind never breaks an older mochy; one it doesn't know is drawn as a plain item</td></tr>
-<tr><td><code>Shelf</code></td><td><code>id</code> (the same forever, mochy keeps people's choices with it), <code>title</code> (in the person's language), <code>items</code>, <code>style</code>, and if you want <code>subtitle</code> and <code>more</code> (a "see all" ticket)</td></tr>
-<tr><td><code>HomeRequest</code></td><td>what mochy asks: <code>chip</code> (a filter people tapped) and <code>cursor</code> (null the first time, then your last <code>cursor</code> to get more)</td></tr>
-<tr><td><code>HomeResult</code></td><td>your answer: <code>shelves</code>, and if you have them <code>chips</code> and a <code>cursor</code> for more. null cursor means there is no more</td></tr>
+<h2>Shelf fields</h2>
+<div class="table"><table>
+<tr><th>field</th><th>what it is</th><th>default</th></tr>
+<tr><td><code>id</code></td><td>a short name that never changes, like <code>picks</code>. people hide, move and restyle your shelf by it, so keep it the same across updates and languages. needed</td><td>–</td></tr>
+<tr><td><code>title</code></td><td>the words above the shelf. needed</td><td>–</td></tr>
+<tr><td><code>items</code></td><td>the things on the shelf, see below. a shelf with no items is left out</td><td>–</td></tr>
+<tr><td><code>style</code></td><td>how it's drawn, see styles</td><td><code>row</code></td></tr>
+<tr><td><code>subtitle</code></td><td>a small line under the title</td><td>none</td></tr>
+<tr><td><code>more</code></td><td>a ticket for "see all". a tap on the title opens <code>page/&lt;more&gt;</code></td><td>none</td></tr>
+</table></div>
+
+<h2>Item fields</h2>
+<div class="table"><table>
+<tr><th>field</th><th>what it is</th><th>default</th></tr>
+<tr><td><code>id</code></td><td>the ticket. only you read it. the app sends it back in <code>page/&lt;id&gt;</code> and <code>tracks/&lt;id&gt;</code>. needed</td><td>–</td></tr>
+<tr><td><code>title</code></td><td>the main words. needed</td><td>–</td></tr>
+<tr><td><code>kind</code></td><td><code>song</code>, <code>album</code>, <code>artist</code> or <code>playlist</code>. an artist gets a round picture. a kind the app doesn't know is drawn as a plain item</td><td><code>song</code></td></tr>
+<tr><td><code>subtitle</code></td><td>the second line, like the artists</td><td>none</td></tr>
+<tr><td><code>art</code></td><td>a picture link. it must start with <code>https://</code>, others are dropped</td><td>none</td></tr>
+<tr><td><code>durationMs</code></td><td>the length in milliseconds</td><td>none</td></tr>
+<tr><td><code>explicit</code></td><td><code>true</code> for explicit songs. hidden when the person hides explicit songs</td><td><code>false</code></td></tr>
+<tr><td><code>playable</code></td><td><code>true</code> when a tap can play it</td><td><code>false</code></td></tr>
 </table></div>
 
 <h2>Styles</h2>
-<div class="tbl"><table>
+<div class="table"><table>
 <tr><th>style</th><th>looks like</th><th>good for</th></tr>
-<tr><td><code>row</code></td><td>squares that scroll sideways</td><td>albums, playlists</td></tr>
-<tr><td><code>round-row</code></td><td>circles that scroll sideways</td><td>artists</td></tr>
+<tr><td><code>row</code></td><td>squares in a row that scrolls sideways</td><td>albums, playlists</td></tr>
+<tr><td><code>round-row</code></td><td>circles in a row</td><td>artists</td></tr>
 <tr><td><code>list-grid</code></td><td>song lines in short columns that scroll sideways</td><td>many songs</td></tr>
 <tr><td><code>chart</code></td><td>the same, with a number in front of each line</td><td>top lists</td></tr>
-<tr><td><code>list</code>, <code>big-card</code>, <code>grid</code>, <code>chips</code></td><td>not drawn on their own yet: <code>list</code> shows as <code>list-grid</code>, the others as <code>row</code></td><td></td></tr>
+<tr><td><code>list</code></td><td>song lines, one under the other (on Home it shows as <code>list-grid</code>)</td><td>a page's songs</td></tr>
+<tr><td><code>big-card</code>, <code>grid</code>, <code>chips</code></td><td>planned. drawn as <code>row</code> for now</td><td></td></tr>
 </table></div>
-<p>a style mochy doesn't know is drawn as a <code>row</code>, so you can use a newer style and older phones still show your shelf.</p>
+<p>a style the app doesn't know is drawn as <code>row</code>, so a newer style never breaks an older phone.</p>
 
-<h2>Be a good neighbour</h2>
+<h2>With a server: more, filters and settings</h2>
+<p>a server gets extra query parameters on <code>GET /home</code>:</p>
+<div class="table"><table>
+<tr><th>parameter</th><th>what it is</th></tr>
+<tr><td>every setting</td><td>each of your manifest's <a href="#modules-settings">settings</a>, like <code>?region=jp</code>. Home asks again the moment one changes</td></tr>
+<tr><td><code>cursor</code></td><td>to get more. answer <code>"cursor": "…"</code> when there is more, and leave it out when there isn't</td></tr>
+<tr><td><code>chip</code></td><td>the filter the person tapped, from your <code>"chips"</code></td></tr>
+</table></div>
+
+<h2>Rules the app checks</h2>
+<div class="table"><table>
+<tr><th>rule</th><th>what happens</th></tr>
+<tr><td>answer within 8 seconds</td><td>a slow answer is left out this time. other modules' shelves still show</td></tr>
+<tr><td>answer with valid json</td><td>anything else counts as "no shelves", never a crash</td></tr>
+<tr><td>tickets belong to you</td><td>the app stamps every ticket with your module, so a module can't open another module's tickets</td></tr>
+<tr><td>no secrets in tickets</td><td>a ticket can end up in logs. a song's id, never a token</td></tr>
+<tr><td>keep shelf ids stable</td><td>a new id is a new shelf: the person's hide, order and style for the old one are lost</td></tr>
+</table></div>
+
+<h2>What the person can change</h2>
 <ul>
-  <li><b>be quick.</b> mochy waits 8 seconds at most. after that your shelves are left out this time, and Home goes on without them.</li>
-  <li><b>failing is fine.</b> if <code>home</code> throws, only your shelves are missing. other modules' shelves still show.</li>
-  <li><b>keep ids stable.</b> people hide and move shelves by their <code>id</code>, so "new" stays "new" even when the title changes language.</li>
-  <li><b>no secrets in tickets.</b> a ticket's id can end up in logs. put a song's id there, never a token or a password.</li>
-  <li><b>empty shelves are dropped.</b> send what you have; mochy leaves out a shelf with no items.</li>
+  <li>in <b>arrange home shelves</b>: hide, move, and <b>show as</b> (row, round row, song lines, chart) for each shelf. it's kept by your shelf's id, so it stays when your module updates.</li>
+  <li>a look can change every shelf of a style with the look setting <code>shelfStyles</code>: <code>"shelfStyles": "chart=row, list-grid=row"</code>. the person's pick wins over the look, and the look wins over your style.</li>
+  <li>a look can rebuild Home itself as a page, with your shelves inside it: see <a href="#modules-shelves-block">shelves on any page</a>.</li>
 </ul>
-
-<h2>What people can change</h2>
-<p>under <b>Settings → Modules → Arrange Home shelves</b>, people see every shelf from every module. they can hide one, move it up or down, and pick how it's drawn (<b>Show as</b>). mochy keeps these choices by your shelf's <code>id</code>, so they stay when your module updates.</p>
-<p>a <a href="#modules-look">look</a> can change how every shelf of a style is drawn, with the look setting <code>shelfStyles</code>: <code>"shelfStyles": "chart=row, list-grid=list"</code>. the person's own pick for one shelf wins over the look, and the look wins over your <code>style</code>.</p>
 
 <h2>What works today</h2>
 <ul>
-  <li>a module app, a zip with its own code, or a module built into mochy can fill Home with <code>HomeModule</code>. it needs module api 4; mochy still loads modules made for api 3.</li>
-  <li>taps work for your items: see <a href="#modules-pages-play">pages &amp; play</a>.</li>
-  <li>not yet: web modules (the json kind). they can't send shelves yet.</li>
-  <li>not yet: <code>list</code>, <code>big-card</code>, <code>grid</code> and <code>chips</code> have no drawing of their own, and "load more" (<code>cursor</code>) isn't asked for yet.</li>
+  <li>plain files, a server, a zip with its own code and module apps can all fill Home.</li>
+  <li>not yet: "load more" (<code>cursor</code>) isn't asked for yet, and <code>chips</code> aren't shown yet.</li>
+  <li>not yet: YouTube's own Home feed is still built in. it becomes a module like yours later.</li>
 </ul>
-<p>a full working example is <code>modules/sample-home</code> in the chassis code. the plan for this block is in <code>docs/chassis/contract/HOME.md</code>.</p>
 </article>
 
 <article class="page" id="modules-pages-play" data-group="Modules" data-title="Pages &amp; play">
 <h1>Pages &amp; play</h1>
-<p class="sub">open your albums and playlists, and play your songs</p>
-<p>everything your module shows carries a <b>ticket</b> (<code>ItemRef</code>). when someone taps it, mochy gives the ticket back to you. two jobs answer it:</p>
-<div class="tbl"><table>
-<tr><th>job</th><th>you write</th><th>what it's for</th></tr>
-<tr><td><code>PageModule</code></td><td><code>page(ref, cursor)</code> → <code>PageResult</code></td><td>opens a ticket as a page: a header and shelves, in mochy's own page layout</td></tr>
-<tr><td><code>PlayModule</code></td><td><code>tracks(ref)</code> → <code>List&lt;PlayableTrack&gt;</code></td><td>the songs a ticket plays: one for a song, many for an album or a mix</td></tr>
+<p class="sub">what a tap on your item does</p>
+<p>every item you send carries a <b>ticket</b> (its <code>id</code>). when someone taps it, the app gives the ticket back to you and asks one of two questions: "what does this page look like?" or "what songs does this play?".</p>
+
+<h2>How it works</h2>
+<div class="flow"><div>a tap<small>Home, a page, Search</small></div><i>→</i><div>a song?<small>plays: GET tracks/&lt;id&gt;</small></div><i>→</i><div>anything else<small>opens: GET page/&lt;id&gt;</small></div></div>
+<p>you only say <b>which</b> songs: title, artists and, if you have them, length and isrc. the app finds each song and plays it from the audio sources the person put first, hi-res sources too. so a module that only knows names still plays in the best quality the person has.</p>
+
+<h2>page/&lt;id&gt;</h2>
+<pre><code class="json">{
+  "header": {
+    "title": "My mix",
+    "subtitle": "2 songs",
+    "kind": "playlist",
+    "description": "Made by me",
+    "art": "https://example.com/mix.jpg",
+    "playable": true
+  },
+  "shelves": [
+    { "id": "songs", "title": "My mix", "style": "list", "items": [
+      { "id": "s1", "title": "Blinding Lights", "subtitle": "The Weeknd", "playable": true },
+      { "id": "s2", "title": "Levitating", "subtitle": "Dua Lipa", "playable": true }
+    ] }
+  ]
+}</code></pre>
+<div class="table"><table>
+<tr><th>header field</th><th>what it is</th><th>default</th></tr>
+<tr><td><code>title</code></td><td>the page's name. needed</td><td>–</td></tr>
+<tr><td><code>subtitle</code></td><td>under the name</td><td>the number of items</td></tr>
+<tr><td><code>kind</code></td><td><code>album</code>, <code>artist</code>, <code>playlist</code></td><td><code>playlist</code></td></tr>
+<tr><td><code>description</code></td><td>a line about it</td><td>none</td></tr>
+<tr><td><code>art</code></td><td>the big picture, <code>https://</code> only</td><td>none</td></tr>
+<tr><td><code>playable</code></td><td><code>true</code> shows play and shuffle, which play <code>tracks/&lt;the same id&gt;</code></td><td><code>false</code></td></tr>
 </table></div>
-<div class="flow"><div>a tap<small>on Home or a page</small></div><i>→</i><div>a song plays<small>your <code>tracks</code></small></div><i>→</i><div>anything else opens<small>your <code>page</code></small></div></div>
+<p>the shelves are the same shelves as on Home. <code>list</code>, <code>list-grid</code> and <code>chart</code> become song lines, the rest rows of covers. the page has a search box that filters what's on it.</p>
 
-<h2>The smallest page and songs</h2>
-<pre><code class="kotlin">override suspend fun page(ref: ItemRef, cursor: String?): PageResult? {
-    if (ref.id != "mix") return null
-    return PageResult(
-        header = PageHeader("My mix", subtitle = "5 songs", playable = true),
-        shelves = listOf(Shelf("songs", "My mix", mySongs, ShelfStyle.LIST)),
-    )
-}
+<h2>tracks/&lt;id&gt;</h2>
+<pre><code class="json">[
+  { "id": "s1", "title": "Blinding Lights", "artist": "The Weeknd", "album": "After Hours", "duration": 200 },
+  { "id": "s2", "title": "Levitating", "artist": "Dua Lipa", "duration": 203, "isrc": "GBAHT2000171" }
+]</code></pre>
+<div class="table"><table>
+<tr><th>field</th><th>what it is</th><th>needed?</th></tr>
+<tr><td><code>title</code></td><td>the song's title as the artist released it</td><td>yes</td></tr>
+<tr><td><code>artist</code> or <code>artists</code></td><td>one string with commas, or a list. every artist helps the match</td><td>yes</td></tr>
+<tr><td><code>duration</code> or <code>durationMs</code></td><td>seconds, or milliseconds. it's how the app tells the studio song from a live or sped-up one</td><td>recommended</td></tr>
+<tr><td><code>album</code>, <code>isrc</code></td><td>for the exact recording</td><td>no</td></tr>
+<tr><td><code>id</code>, <code>art</code></td><td>your ticket for the song, and a picture</td><td>no</td></tr>
+</table></div>
+<p>one entry for a song, many for an album or a mix. you can also answer <code>{ "tracks": [ … ] }</code>.</p>
 
-override suspend fun tracks(ref: ItemRef): List&lt;PlayableTrack&gt; =
-    mySongs.filter { ref.id == "mix" || it.ref == ref }
-        .map { PlayableTrack(it, TrackQuery(it.title, listOf(it.subtitle.orEmpty()))) }</code></pre>
+<h2>Rules the app checks</h2>
+<div class="table"><table>
+<tr><th>rule</th><th>what happens</th></tr>
+<tr><td>answer within 15 seconds</td><td>the page says it isn't available, or "nothing to play"</td></tr>
+<tr><td>a ticket you don't know</td><td>answer 404 (or <code>null</code> from code): the page isn't available</td></tr>
+<tr><td>up to 100 songs per queue</td><td>longer lists are cut</td></tr>
+<tr><td>a song the app can't find</td><td>it's skipped, the rest still play</td></tr>
+</table></div>
 
-<h2>Where the sound comes from</h2>
-<p>you only say which song: a <code>TrackQuery</code> with title, artists and, if you have them, length and isrc. mochy finds the song and plays it from the audio sources the person put first, a hi-res source too. so a module that only knows names still plays in the best quality the person has.</p>
-
-<h2>Be a good neighbour</h2>
+<h2>What works today</h2>
 <ul>
-  <li>mochy waits 15 seconds for a page or a song list. after that it says the page isn't available.</li>
-  <li>return <code>null</code> for a ticket you don't know, and an empty list when there's nothing to play.</li>
-  <li>a queue is cut at 100 songs.</li>
-  <li>list every job in <code>adds</code>: <code>setOf(ModuleFeature.Home, ModuleFeature.Pages, ModuleFeature.Play)</code>.</li>
+  <li>plain files, servers, zips with code and module apps. pages open in chassis's own playlist layout.</li>
+  <li>not yet: "load more" on long pages, and a long-press menu on module items.</li>
+</ul>
+</article>
+
+<article class="page" id="modules-search" data-group="Modules" data-title="Search results">
+<h1>Search results</h1>
+<p class="sub">answer what people type, with the same shelves as Home</p>
+<p>a module can answer searches. the answer is the <b>same json as Home</b>: a list of shelves. so a module that fills Home already knows how to fill Search.</p>
+
+<h2>Where you see it</h2>
+<p>type something in Search and press enter. your shelves show at the top of the results, with your module's name under each title. taps work like everywhere else: a song plays, the rest opens its page.</p>
+
+<h2>How it works</h2>
+<div class="flow"><div>someone searches</div><i>→</i><div>the app asks every module that searches<small>all at once</small></div><i>→</i><div>GET find?q=…<small>your shelves</small></div><i>→</i><div>shown over the other results</div></div>
+
+<h2>The manifest</h2>
+<pre><code class="json">{
+  "id": "my-finder",
+  "name": "My finder",
+  "version": "1.0",
+  "resources": ["find", "page", "tracks"]
+}</code></pre>
+<p><code>find</code> is the search. (<code>search</code> is taken: it's the call a <a href="#modules-web">song source</a> answers to find one song to play.)</p>
+
+<h2>GET find?q=</h2>
+<pre><code class="json">{
+  "shelves": [
+    { "id": "songs", "title": "Songs", "style": "list", "items": [
+      { "id": "s1", "title": "Blinding Lights", "subtitle": "The Weeknd", "playable": true }
+    ] },
+    { "id": "artists", "title": "Artists", "style": "round-row", "items": [
+      { "id": "a1", "kind": "artist", "title": "The Weeknd" }
+    ] }
+  ]
+}</code></pre>
+<div class="table"><table>
+<tr><th>parameter</th><th>what it is</th></tr>
+<tr><td><code>q</code></td><td>what the person typed, never empty</td></tr>
+<tr><td>every setting</td><td>your manifest's settings, as on every call</td></tr>
+<tr><td><code>cursor</code>, <code>chip</code></td><td>for more and for filters, like Home (not asked for yet)</td></tr>
+</table></div>
+<p>no results? answer <code>{ "shelves": [] }</code>. shelves and items have exactly the fields on <a href="#modules-home">home shelves</a>.</p>
+
+<h2>A whole search module in 20 lines</h2>
+<p>search needs a server, because the answer depends on the words. a free cloudflare worker is enough:</p>
+<pre><code class="js">// worker.js: search over a small list, answered as shelves
+const SONGS = [
+  { id: "s1", title: "Blinding Lights", artist: "The Weeknd", duration: 200 },
+  { id: "s2", title: "Levitating", artist: "Dua Lipa", duration: 203 },
+];
+const json = (body, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === "/manifest.json") return json({ id: "my-finder", name: "My finder", version: "1.0", resources: ["find", "tracks"] });
+    if (url.pathname === "/find") {
+      const words = (url.searchParams.get("q") || "").toLowerCase().split(" ").filter(Boolean);
+      const found = SONGS.filter((s) => words.every((w) => `${s.title} ${s.artist}`.toLowerCase().includes(w)));
+      const items = found.map((s) => ({ id: s.id, title: s.title, subtitle: s.artist, playable: true }));
+      return json({ shelves: items.length ? [{ id: "songs", title: "Songs", style: "list", items }] : [] });
+    }
+    const t = url.pathname.match(/^\/tracks\/(.+)$/);
+    if (t) return json(SONGS.filter((s) => s.id === decodeURIComponent(t[1])));
+    return json({ error: "not found" }, 404);
+  },
+};</code></pre>
+
+<h2>Rules the app checks</h2>
+<div class="table"><table>
+<tr><th>rule</th><th>what happens</th></tr>
+<tr><td>answer within 8 seconds</td><td>your shelves are left out of this search. the built-in results never wait for you</td></tr>
+<tr><td>explicit items</td><td>hidden when the person hides explicit songs</td></tr>
+<tr><td>a look's <code>shelfStyles</code></td><td>applies here too</td></tr>
+</table></div>
+
+<h2>What works today</h2>
+<ul>
+  <li>servers, zips with code and module apps (<code>SearchModule</code>).</li>
+  <li>plain github files can't search: a file can't read the words.</li>
+  <li>not yet: chips and "load more"; module results under the song/album/artist filters.</li>
+</ul>
+</article>
+
+<article class="page" id="modules-shelves-block" data-group="Modules" data-title="Shelves on any page">
+<h1>Shelves on any page</h1>
+<p class="sub">the <code>shelves</code> page block: rebuild Home, or any page, in json</p>
+<p>a <a href="#modules-pages">page</a> is made of blocks. the <code>shelves</code> block draws shelves that <b>modules</b> give, right inside it. this is how a look rebuilds Home: it <a href="#modules-takeover">takes over</a> <code>home</code> with its own page, and puts the shelves where it wants them, around its own cards, search bar and now playing.</p>
+<p>the look decides <b>where</b> and <b>how</b>. the modules the person turned on decide <b>what</b>. change the module, not the look.</p>
+
+<h2>Three sources</h2>
+<pre><code class="json">{ "type": "shelves", "from": "home" }
+{ "type": "shelves", "from": "page", "module": "my-shelves", "id": "mix" }
+{ "type": "shelves", "from": "search", "query": "{nowArtist}" }</code></pre>
+<div class="table"><table>
+<tr><th>from</th><th>shows</th><th>needs</th></tr>
+<tr><td><code>home</code></td><td>every module's Home shelves, in the person's order, hidden ones left out. it updates when a module goes on or off</td><td>nothing</td></tr>
+<tr><td><code>page</code></td><td>the shelves of one module's page</td><td><code>module</code> (its id, like <code>my-shelves</code>) and <code>id</code> (the ticket)</td></tr>
+<tr><td><code>search</code></td><td>every module's answer to a search</td><td><code>query</code>. placeholders work: <code>{nowArtist}</code> follows the playing song</td></tr>
+</table></div>
+
+<h2>Fields</h2>
+<div class="table"><table>
+<tr><th>field</th><th>what it is</th><th>default</th></tr>
+<tr><td><code>modules</code></td><td>only these modules' shelves, by id: <code>["my-shelves"]</code></td><td>all</td></tr>
+<tr><td><code>shelves</code></td><td>only these shelf ids: <code>["picks"]</code></td><td>all</td></tr>
+<tr><td><code>limit</code></td><td>at most this many shelves, 1–30</td><td>12</td></tr>
+<tr><td><code>lines</code></td><td>song lines per line-style shelf, 1–30</td><td>6</td></tr>
+<tr><td><code>captions</code></td><td><code>true</code> writes the module's name under each title</td><td><code>false</code></td></tr>
+<tr><td><code>empty</code></td><td>words when there's nothing to show</td><td>nothing shown</td></tr>
+<tr><td><code>when</code></td><td>like every page block: only while a setting says so</td><td>always</td></tr>
+</table></div>
+
+<h2>Example: a whole Home in one page</h2>
+<pre><code class="json">"pages": [
+  { "id": "home-ui", "title": "Home", "replaces": ["home"], "header": false,
+    "background": { "type": "playingCover", "blur": 52, "dim": 0.55 },
+    "blocks": [
+      { "type": "heading", "text": "Listen now" },
+      { "type": "searchBar", "glass": 20 },
+      { "type": "nowPlaying", "glass": 24, "showControls": true },
+      { "type": "shelves", "from": "home", "limit": 8 },
+      { "type": "heading", "text": "More from {nowArtist}" },
+      { "type": "shelves", "from": "search", "query": "{nowArtist}", "limit": 2, "lines": 4 },
+      { "type": "heading", "text": "Your playlists" },
+      { "type": "playlists", "source": "all", "layout": "row" }
+    ] }
+]</code></pre>
+<div class="note">a whole module made from this page is in the chassis repository under <code>docs/modules/sample-home-page</code>. paste <code>https://raw.githubusercontent.com/Baraka-kileo/chassis/proof/home-block/docs/modules/sample-home-page/manifest.json</code>, turn it on together with <b>Sample shelves</b>, and open Home. its <b>Use this Home</b> switch gives the normal Home back.</div>
+
+<h2>What works today</h2>
+<ul>
+  <li>all three sources, the filters, taps (play or open) and "see all".</li>
+  <li>a shelf in a page is drawn with chassis's own covers and song lines, not the page's glass yet.</li>
 </ul>
 </article>
 
 <article class="page" id="modules-ai" data-group="Modules" data-title="Build a module with AI">
 <h1>Build a module with AI</h1>
-<p class="sub">give an AI one file and your idea</p>
-<p>the chassis code has a page written for AI coding tools: <code>docs/chassis/BUILD-A-MODULE-WITH-AI.md</code>. it has every shape, every rule, the sample to copy, and a "done when" list.</p>
-<ol>
-  <li>open the file and copy all of it.</li>
-  <li>paste it into your AI tool, then add one sentence: <i>"make a module that puts my top artists on Home"</i>.</li>
-  <li>the AI copies <code>modules/sample-home</code>, fills in your idea, and builds it.</li>
-  <li>install the module app next to a debug build of chassis, then turn it on in <b>Settings → Modules</b>.</li>
-</ol>
-<p>the AI follows the same rules as everyone: no service names in the app, be quick, no secrets in tickets, keep the credit, and no paywalls.</p>
+<p class="sub">copy one block, add your idea, get a module</p>
+<p>press the copy button on the block below, paste it into any AI tool (claude, chatgpt, gemini…), and add one sentence, like <i>"make a module that puts my favourite albums on Home"</i>. the block has everything the AI needs: the files, every field, the rules and how to test.</p>
+<pre><code>You are making a module for Chassis, an Android music app forked from Mochy Music
+(by realidkroo, GPL-3.0). The app never names a music service. Modules fill its blocks
+with plain JSON, served from a web address. No code runs inside the app.
+
+FILES (a folder; the app adds it from the link to manifest.json)
+  manifest.json   {"id","name","version","description","author","icon",
+                   "resources": any of ["home","find","page","tracks"],
+                   "settings": optional list}
+  home            GET -> {"shelves":[Shelf]}                 shelves for Home
+  find?q=…        GET -> {"shelves":[Shelf]}                 search results (needs a server)
+  page/&lt;id&gt;       GET -> {"header":Header,"shelves":[Shelf]} the page a ticket opens
+  tracks/&lt;id&gt;     GET -> [Track]                          the songs a ticket plays
+Static files have no ".json" ending. A server gets every setting as a query parameter.
+
+SHAPES
+  Shelf  {"id" (never changes), "title", "items":[Item], "style", "subtitle", "more": a ticket id}
+  Item   {"id" (the ticket), "title", "kind": song|album|artist|playlist, "subtitle",
+          "art" (https only), "durationMs", "explicit", "playable"}
+  Header {"title", "subtitle", "kind", "description", "art", "playable"}
+  Track  {"title", "artist" (commas) or "artists" [..], "duration" (seconds) or "durationMs",
+          "album", "isrc", "id"}
+  Styles: row, round-row, list-grid, chart, list. Unknown styles draw as row.
+
+TAPS: a song plays tracks/&lt;id&gt;; anything else opens page/&lt;id&gt;. The app finds each song
+and plays it from the person's own audio sources (hi-res too).
+
+RULES the app checks: home and find answer within 8 s, page and tracks within 15 s;
+invalid JSON = no shelves; tickets are stamped with this module; art must be https;
+a queue holds 100 songs. No secrets in ids. No paywalls, no ads. Keep the credit to
+Mochy Music and Chassis.
+
+TEST: push the folder to a public GitHub repo, then paste
+https://raw.githubusercontent.com/&lt;you&gt;/&lt;repo&gt;/&lt;branch&gt;/&lt;folder&gt;/manifest.json
+in Chassis: Settings -> Modules -> Add a module. Turn it on. Done when: shelves show on Home
+(or in Search), a song tap plays, an album or playlist tap opens its page, "see all" works.
+
+Write every file in full. My idea: </code></pre>
+<div class="note">the long version of this, for AI tools that read whole files, is <code>docs/chassis/BUILD-A-MODULE-WITH-AI.md</code> in the chassis repository.</div>
 </article>
 
 <article class="page" id="modules-install" data-group="Modules" data-title="Adding &amp; updating">

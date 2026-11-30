@@ -39,7 +39,7 @@ queue that plays after a song.
 | Block | What the module gives | Mochy today |
 |---|---|---|
 | Home | shelves for the start screen | **Block**: `HomeModule`. YouTube's feed is still fixed (next step) |
-| Search | shelves for a search text | Fixed, YouTube |
+| Search | shelves for a search text | **Block**: `SearchModule`, shown over YouTube's results. YouTube's search is still fixed |
 | Pages | the shelves of one album, artist or playlist | **Block**: `PageModule` for module tickets. YouTube's pages are still fixed |
 | Play | the songs a ticket plays | **Block**: `PlayModule` |
 | Library | the user's saved items | Local database plus YouTube account |

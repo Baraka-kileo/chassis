@@ -3,15 +3,18 @@
 
 package com.mochyy.mochymusic.blocks
 
+import android.content.Context
 import com.mochyy.mochymusic.module.ModuleFeature
 import com.mochyy.mochymusic.module.SearchModule
 import com.mochyy.mochymusic.module.SearchRequest
 import com.mochyy.mochymusic.modules.ModuleRegistry
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class SearchBlock @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val registry: ModuleRegistry,
     private val layout: HomeLayout,
 ) {
@@ -29,7 +32,7 @@ class SearchBlock @Inject constructor(
         val text = query.trim()
         if (text.isEmpty()) return emptyList()
         val look = layout.lookStyles()
-        return askForShelves(searchers(), TimeoutMs, Tag) { it.search(SearchRequest(text, chip)) }
+        return askForShelves(searchers(), TimeoutMs, Tag, context) { it.search(SearchRequest(text, chip)) }
             .map { placed -> placed.copy(shelf = placed.shelf.copy(style = ShelfLook.styleFor(placed.shelf.style, null, look))) }
     }
 

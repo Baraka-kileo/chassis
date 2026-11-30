@@ -52,11 +52,7 @@ constructor(
         // asked next to the built-in search, so a slow module never holds those results up
         viewModelScope.launch {
             if (!searchBlock.any) return@launch
-            val hideExplicit = context.dataStore.get(HideExplicitKey, false)
-            moduleShelves = searchBlock.search(query).mapNotNull { placed ->
-                val items = if (hideExplicit) placed.shelf.items.filterNot { it.explicit } else placed.shelf.items
-                items.takeIf { it.isNotEmpty() }?.let { placed.copy(shelf = placed.shelf.copy(items = it)) }
-            }
+            moduleShelves = searchBlock.search(query)
         }
         viewModelScope.launch {
             filter.collect { filter ->
