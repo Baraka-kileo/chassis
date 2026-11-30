@@ -1,4 +1,4 @@
-// the wiki: one page per #name, the sidebar and search built from the articles, in-page jump pills, copy buttons, colours for json, and the little demos
+// the wiki: one page per #name, the sidebar and search built from the articles, in-page jump pills, copy buttons, "copy for AI", colours for json, and the little demos
 (function () {
   var pages = Array.prototype.slice.call(document.querySelectorAll(".page"));
   var toc = document.getElementById("toc");
@@ -326,4 +326,81 @@
       : (mobile ? "on mobile data: " : "always: ") + "youtube plays its lightest stream, modules play High instead of lossless, and canvas covers and video backgrounds stay off.";
   }
   saver();
+
+  // "Copy for AI": a page as plain text an AI tool reads well (headings, lists, tables as rows,
+  // code fenced), so anyone can paste a page, or every module page at once, into Claude, ChatGPT…
+  function textOf(node) {
+    var out = [];
+    function inline(el) {
+      return Array.prototype.map.call(el.childNodes, function (n) {
+        if (n.nodeType === 3) return n.textContent;
+        if (n.nodeType !== 1 || n.tagName === "BUTTON") return "";
+        if (n.tagName === "CODE") return "`" + n.textContent + "`";
+        if (n.tagName === "B" || n.tagName === "STRONG") return "**" + inline(n) + "**";
+        if (n.tagName === "BR") return "\n";
+        if (n.tagName === "SMALL") return " (" + inline(n).trim() + ")";
+        return inline(n);
+      }).join("").replace(/[ \t]+/g, " ");
+    }
+    function walk(el) {
+      Array.prototype.forEach.call(el.children, function (c) {
+        var tag = c.tagName;
+        if (tag === "BUTTON" || c.classList.contains("ai-copy")) return;
+        if (tag === "H1") out.push("# " + c.textContent.trim());
+        else if (tag === "H2") out.push("## " + c.textContent.trim());
+        else if (tag === "H3") out.push("### " + c.textContent.trim());
+        else if (tag === "P") out.push(inline(c).trim());
+        else if (tag === "UL" || tag === "OL") out.push(Array.prototype.map.call(c.children, function (li) { return "- " + inline(li).trim(); }).join("\n"));
+        else if (tag === "PRE") {
+          var code = c.querySelector("code") || c;
+          var lang = code.classList.contains("json") ? "json" : code.classList.contains("js") ? "js" : "";
+          out.push("```" + lang + "\n" + code.textContent.replace(/\s+$/, "") + "\n```");
+        } else if (tag === "TABLE") {
+          out.push(Array.prototype.map.call(c.querySelectorAll("tr"), function (tr) {
+            return "| " + Array.prototype.map.call(tr.children, function (td) { return inline(td).trim(); }).join(" | ") + " |";
+          }).join("\n"));
+        } else if (c.classList.contains("flow")) {
+          out.push(Array.prototype.map.call(c.children, function (d) { return d.tagName === "I" ? null : inline(d).trim(); }).filter(Boolean).join(" → "));
+        } else walk(c);
+      });
+    }
+    walk(node);
+    return out.filter(function (s) { return s.length; }).join("\n\n");
+  }
+
+  var Credit = "Chassis is an Android music app, a fork of Mochy Music by realidkroo (GPL-3.0). " +
+    "Modules are plain JSON files (or a server) that the app reads; no code runs inside the app.";
+
+  function copyButton(label, getText) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "ai-copy press";
+    button.textContent = label;
+    button.addEventListener("click", function () {
+      var done = function () { button.textContent = "Copied! Paste it into your AI"; setTimeout(function () { button.textContent = label; }, 1800); };
+      if (navigator.clipboard) navigator.clipboard.writeText(getText()).then(done, function () {});
+    });
+    return button;
+  }
+
+  pages.forEach(function (page) {
+    var anchor = page.querySelector(".sub") || page.querySelector("h1");
+    if (!anchor) return;
+    anchor.parentNode.insertBefore(copyButton("Copy this page for AI", function () {
+      return Credit + "\n\n" + textOf(page);
+    }), anchor.nextSibling);
+  });
+
+  // the AI page also copies every module page in one go: everything an AI needs to build a module
+  var aiPage = document.getElementById("modules-ai");
+  if (aiPage) {
+    var all = copyButton("Copy every module page for AI", function () {
+      var modulePages = pages.filter(function (p) { return p.dataset.group === "Modules"; });
+      return Credit + "\n\nBelow is the whole module guide, one page after another. Use it to build the module I ask for." +
+        "\n\n" + modulePages.map(textOf).join("\n\n---\n\n");
+    });
+    all.classList.add("ai-copy-all");
+    var slot = aiPage.querySelector(".ai-copy-slot");
+    if (slot) slot.appendChild(all);
+  }
 })();

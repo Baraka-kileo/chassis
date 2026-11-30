@@ -199,6 +199,10 @@ html:not(.ready) .side, html:not(.ready) .main, html:not(.ready) .toc, html:not(
 .page tr:last-child td { border-bottom: 0; }
 pre { position: relative; background: #121214; border-radius: 18px; box-shadow: 0 0 0 1px #26262b; padding: 18px 20px; overflow-x: auto; font: 500 13.5px/1.65 var(--mono); letter-spacing: 0; color: #e6e6ea; margin: 0 0 26px; }
 pre .k { color: #8fb8ff; } pre .s { color: var(--yellow); } pre .n { color: #ff9f6b; } pre .c { color: #6e6e78; font-style: italic; }
+.ai-copy { display: inline-block; margin: 4px 0 14px; border: 1px solid #3a3a42; border-radius: 999px; background: transparent; color: #ddd; font: 700 13px var(--font); padding: 8px 14px; cursor: pointer; }
+.ai-copy:hover { background: #26262b; }
+.ai-copy-all { background: #fff; color: #000; border-color: #fff; font-size: 15px; padding: 12px 18px; }
+.ai-copy-all:hover { background: #ddd; }
 .copy { position: absolute; top: 10px; right: 10px; border: 0; border-radius: 999px; background: #26262b; color: #ccc; font: 700 12px var(--font); padding: 6px 12px; cursor: pointer; }
 
 /* a screenshot with numbered marks on it, the numbers explained beside it */

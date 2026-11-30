@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..900&display=swap">
 <!-- bump ?v= on the css and js links whenever they change, or browsers keep showing the old copy for up to 10 minutes -->
-<link rel="stylesheet" href="../assets/css/site.css?v=20261125a">
+<link rel="stylesheet" href="../assets/css/site.css?v=20261201a">
 <script>try { if (localStorage.getItem("wikiSideFolded") === "1") document.documentElement.classList.add("side-folded"); } catch (e) {}</script>
 </head>
 <body>
@@ -1171,7 +1171,10 @@ in Chassis: Settings -> Modules -> Add a module. Turn it on. Done when: shelves 
 (or in Search), a song tap plays, an album or playlist tap opens its page, "see all" works.
 
 Write every file in full. My idea: </code></pre>
-<div class="note">the long version of this, for AI tools that read whole files, is <code>docs/chassis/BUILD-A-MODULE-WITH-AI.md</code> in the chassis repository.</div>
+<h2>Give the AI every page at once</h2>
+<p>for a bigger module (a library, a radio, a look), give the AI the whole guide. this button copies every module page in one go, as plain text the AI reads well. paste it, then add your idea.</p>
+<div class="ai-copy-slot"></div>
+<p>every page also has its own <b>copy this page for AI</b> button under its title.</p>
 </article>
 
 <article class="page" id="modules-install" data-group="Modules" data-title="Adding &amp; updating">
@@ -4946,6 +4949,6 @@ val cover = rememberCover(song)</code></pre>
 </footer>
 </div>
 <script src="../assets/js/site.js?v=20261107g" defer></script>
-<script src="../assets/js/wiki.js?v=20261125a" defer></script>
+<script src="../assets/js/wiki.js?v=20261201a" defer></script>
 </body>
 </html>
