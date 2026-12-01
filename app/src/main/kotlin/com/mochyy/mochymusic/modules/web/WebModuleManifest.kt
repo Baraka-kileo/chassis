@@ -64,6 +64,8 @@ internal data class WebModuleManifest(
     // chassis: the module contract version this module was made for; left out means today's.
     // the app keeps reading older versions for a while, and won't load one newer than it knows
     val contract: Int? = null,
+    // chassis: how an item is drawn in lists and shelves, with the player's blocks ("song", "card", "artist", "big")
+    val templates: JsonElement? = null,
 ) {
     val contractVersion: Int get() = contract ?: com.mochyy.mochymusic.module.MODULE_API_VERSION
 
@@ -274,7 +276,7 @@ internal data class WebModuleManifest(
         }
 
         private val SiteKeys = listOf("start_url", "display", "short_name", "icons")
-        private val ModuleKeys = listOf("resources", "look", "player", "players", "bar", "mini", "font", "pages", "actions", "glass", "floating", "background", "appBackground", "sheet", "menu", "audio", "script")
+        private val ModuleKeys = listOf("resources", "look", "player", "players", "bar", "mini", "font", "pages", "actions", "glass", "floating", "background", "appBackground", "sheet", "menu", "audio", "script", "templates")
 
         // people paste the manifest's own link as often as the service's, both end up as the service's base
         fun baseOf(link: String): String? {

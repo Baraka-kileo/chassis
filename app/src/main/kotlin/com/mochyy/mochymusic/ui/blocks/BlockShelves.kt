@@ -5,7 +5,19 @@ package com.mochyy.mochymusic.ui.blocks
 
 import android.content.Context
 import com.mochyy.mochymusic.models.toMediaMetadata
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
+import com.mochyy.mochymusic.modules.skin.ActiveSkin
+import com.mochyy.mochymusic.modules.skin.SkinTemplate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -154,8 +166,53 @@ fun BlockShelfView(
             }
             if (onMore != null) Text("›", style = MaterialTheme.typography.titleLarge)
         }
-        if (shelf.style in LineShelfStyles) {
-            shelf.items.take(lines).forEachIndexed { index, item ->
+        ShelfItems(shelf, onTap, menu, lines, sidePadding)
+    }
+}
+
+/** what a template button's heart does: saves the item in its own module, or takes it out */
+@Composable
+fun rememberItemSave(): (Item) -> Unit {
+    val blocks = rememberBlocks()
+    return remember(blocks) {
+        { item ->
+            val edits = blocks.libraryEditBlock()
+            if (edits.edits(item.ref)) edits.scope.launch { edits.save(item.ref, item.kind, !edits.isSaved(item)) }
+        }
+    }
+}
+
+// the items of one shelf in its style: a look's template when it brings one for that kind, else the app's own
+@Composable
+private fun ShelfItems(shelf: Shelf, onTap: (Item) -> Unit, menu: (Item) -> Unit, lines: Int, sidePadding: Dp) {
+    val active = ActiveSkin.templates
+    val save = rememberItemSave()
+    val edits = rememberBlocks().libraryEditBlock()
+    val marks by edits.marks.collectAsState()
+    // what one item looks like from a template, or null when the look has none for it
+    val drawn: @Composable (Item, Int, String, Modifier) -> Boolean = { item, index, kind, modifier ->
+        val template = active?.templates?.get(kind)
+        if (template != null && active != null) {
+            ItemTemplateView(
+                template = template,
+                item = item.copy(saved = edits.isSaved(item, marks)),
+                cover = rememberCover(item),
+                number = index + 1,
+                skin = active.skin,
+                values = active.values,
+                actions = ItemActions(tap = { onTap(item) }, menu = { menu(item) }, save = { save(item) }),
+                modifier = modifier.combinedClickable(onClick = { onTap(item) }, onLongClick = { menu(item) }),
+            )
+            true
+        } else false
+    }
+    val cardKind: (Item) -> String = { item ->
+        if (shelf.style == ShelfStyle.ROUND_ROW || item.kind == ItemKind.ARTIST) SkinTemplate.ARTIST else SkinTemplate.CARD
+    }
+    when (shelf.style) {
+        in LineShelfStyles -> shelf.items.take(lines).forEachIndexed { index, item ->
+            val line = Modifier.fillMaxWidth().padding(horizontal = sidePadding, vertical = 4.dp)
+            if (!drawn(item, index, SkinTemplate.SONG, line)) {
                 PlaylistTrackRow(
                     thumbnailUrl = rememberCover(item),
                     title = if (shelf.style == ShelfStyle.CHART) "${index + 1}. ${item.title}" else item.title,
@@ -168,15 +225,56 @@ fun BlockShelfView(
                     coverShape = if (item.kind == ItemKind.ARTIST) CircleShape else TrackShape,
                 )
             }
-        } else {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = sidePadding),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                // a module may repeat an id, so the place makes the key unique
-                itemsIndexed(shelf.items, key = { index, item -> "$index/${item.ref.id}" }) { _, item ->
-                    HomeCoverCard(
+        }
+        // chassis: the three styles the app couldn't draw before; each falls back to the app's own drawing
+        ShelfStyle.GRID -> {
+            val cells = shelf.items.take(lines * 2)
+            Column(Modifier.padding(horizontal = sidePadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                cells.chunked(2).forEachIndexed { rowIndex, pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        pair.forEachIndexed { i, item ->
+                            val cell = Modifier.weight(1f)
+                            if (!drawn(item, rowIndex * 2 + i, cardKind(item), cell)) {
+                                GridCard(item, cell, onTap, menu)
+                            }
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+        ShelfStyle.CHIPS -> FlowRow(
+            modifier = Modifier.padding(horizontal = sidePadding),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            shelf.items.take(lines * 4).forEach { item ->
+                Text(
+                    item.title,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .combinedClickable(onClick = { onTap(item) }, onLongClick = { menu(item) })
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                )
+            }
+        }
+        else -> LazyRow(
+            contentPadding = PaddingValues(horizontal = sidePadding),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            // a module may repeat an id, so the place makes the key unique
+            itemsIndexed(shelf.items, key = { index, item -> "$index/${item.ref.id}" }) { index, item ->
+                val big = shelf.style == ShelfStyle.BIG_CARD
+                val kind = if (big) SkinTemplate.BIG else cardKind(item)
+                // a big card without a "big" template uses the look's card one, made wider
+                val own = drawn(item, index, kind, Modifier) || (big && drawn(item, index, SkinTemplate.CARD, Modifier.width(BigCardWidth)))
+                if (!own) {
+                    if (big) BigCard(item, onTap, menu) else HomeCoverCard(
                         title = item.title,
                         subtitle = item.subtitle,
                         thumbnailUrl = rememberCover(item),
@@ -186,5 +284,43 @@ fun BlockShelfView(
                 }
             }
         }
+    }
+}
+
+private val BigCardWidth = 300.dp
+
+/** a wide card: the picture large, its title and second line under it */
+@Composable
+private fun BigCard(item: Item, onTap: (Item) -> Unit, menu: (Item) -> Unit) {
+    Column(
+        Modifier
+            .width(BigCardWidth)
+            .combinedClickable(onClick = { onTap(item) }, onLongClick = { menu(item) }),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        AsyncImage(
+            model = rememberCover(item),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+        )
+        Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    }
+}
+
+/** one square of a grid: the picture, then its title and second line */
+@Composable
+private fun GridCard(item: Item, modifier: Modifier, onTap: (Item) -> Unit, menu: (Item) -> Unit) {
+    val round = item.kind == ItemKind.ARTIST
+    Column(modifier.combinedClickable(onClick = { onTap(item) }, onLongClick = { menu(item) }), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        AsyncImage(
+            model = rememberCover(item),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(if (round) CircleShape else RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+        )
+        Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }

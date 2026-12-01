@@ -254,7 +254,7 @@ internal fun PageSettingsCategoriesBlock(block: PageBlock.SettingsCategories, pa
                                 glass = glass,
                                 glassRadius = block.glass,
                                 colors = block.colors,
-                                values = page.entry.values,
+                                values = page.values,
                                 modifier = Modifier.weight(1f),
                                 onClick = { open(cat) },
                             ) {
@@ -292,7 +292,7 @@ internal fun PageSettingsCategoriesBlock(block: PageBlock.SettingsCategories, pa
                         glass = glass,
                         glassRadius = block.glass,
                         colors = block.colors,
-                        values = page.entry.values,
+                        values = page.values,
                         onClick = { open(cat) },
                     ) {
                         Row(
@@ -319,7 +319,7 @@ internal fun PageSettingsCategoriesBlock(block: PageBlock.SettingsCategories, pa
                         glass = glass,
                         glassRadius = block.glass,
                         colors = block.colors,
-                        values = page.entry.values,
+                        values = page.values,
                         modifier = Modifier.fillMaxWidth(),
                         onClick = { open(cat) },
                     ) {
@@ -508,10 +508,10 @@ private fun SafeChoiceRow(spec: SafeAppSettings.Choice, corner: Dp, glass: Glass
 internal fun PageSettingsLinkBlock(block: PageBlock.SettingsLink, page: PageContext, glass: GlassState?) {
     val route = SafeModuleRoutes.sanitize(block.target)?.takeIf { SafeModuleRoutes.isSafeSettingsRoute(it) } ?: return
     val cat = remember(route) { findSettingsCategory(route) }
-    val title = block.title?.takeIf { it.isNotBlank() }?.let { page.subject.fill(it, page.entry.values) }
+    val title = block.title?.takeIf { it.isNotBlank() }?.let { page.subject.fill(it, page.values) }
         ?: cat?.let { stringResource(it.titleRes) }
         ?: route.replace('_', ' ').replaceFirstChar { it.uppercase() }
-    val subtitle = block.subtitle?.takeIf { it.isNotBlank() }?.let { page.subject.fill(it, page.entry.values) }
+    val subtitle = block.subtitle?.takeIf { it.isNotBlank() }?.let { page.subject.fill(it, page.values) }
     SettingsBlockSurface(
         corner = block.corner,
         glass = glass,

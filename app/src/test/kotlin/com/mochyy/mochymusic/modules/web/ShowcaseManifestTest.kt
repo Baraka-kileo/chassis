@@ -23,9 +23,18 @@ class ShowcaseManifestTest {
             WebModuleManifest.idFor(base, manifest), manifest.name, manifest.player, manifest.font, manifest.pages, null, base,
             manifest.actions, manifest.glass, manifest.players, manifest.bar, manifest.mini,
             floating = manifest.floating, background = manifest.background, appBackground = manifest.appBackground,
-            sheet = manifest.sheet, menu = manifest.menu, sheets = manifest.sheets,
+            sheet = manifest.sheet, menu = manifest.menu, sheets = manifest.sheets, templates = manifest.templates,
         ),
     )
+
+    @Test
+    fun itDesignsEveryKindOfItem() {
+        // the song row, cards, big card and page header, each built from the player's own blocks
+        assertEquals(setOf("song", "card", "artist", "big", "header"), skin.templates.keys)
+        assertTrue(skin.templates.getValue("big").hero)
+        assertTrue(skin.templates.getValue("song").blocks.isNotEmpty())
+        assertEquals(156f, skin.templates.getValue("card").width?.value)
+    }
 
     @Test
     fun itIsAScriptModuleForEveryBlock() {

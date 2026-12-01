@@ -297,7 +297,7 @@ internal fun PageBioBlock(block: PageBlock.Bio, page: PageContext) {
             .padding(16.dp),
     ) {
         Text(
-            block.title?.takeIf { it.isNotBlank() }?.let { page.subject.fill(it, page.entry.values) }
+            block.title?.takeIf { it.isNotBlank() }?.let { page.subject.fill(it, page.values) }
                 ?: stringResource(R.string.module_page_about),
             fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White,
         )
@@ -1120,8 +1120,8 @@ internal fun PageLyricsBlock(block: PageBlock.Lyrics, page: PageContext) {
     val position = rememberLivePosition(animated = true)
     val clock = rememberLyricClock(lines, position)
     val accent = MaterialTheme.colorScheme.primary
-    val baseColor = block.color.onChrome(accent, page.entry.values)
-    val activeColor = block.active?.onChrome(accent, page.entry.values) ?: accent
+    val baseColor = block.color.onChrome(accent, page.values)
+    val activeColor = block.active?.onChrome(accent, page.values) ?: accent
     FlowLyricsView(
         lines = lines,
         position = position,
@@ -1312,7 +1312,7 @@ internal fun PageStatsBlock(block: PageBlock.Stats, glass: GlassState?) {
 /** segmented tab bar bound to a module setting key so pages can switch views via "when" conditions */
 @Composable
 internal fun PageTabsBlock(block: PageBlock.Tabs, page: PageContext, glass: GlassState?) {
-    val current = page.entry.values[block.settingKey]?.takeIf { it.isNotBlank() } ?: block.items.firstOrNull()?.first.orEmpty()
+    val current = page.values[block.settingKey]?.takeIf { it.isNotBlank() } ?: block.items.firstOrNull()?.first.orEmpty()
     val accent = MaterialTheme.colorScheme.primary
     SettingsBlockSurface(
         corner = block.corner,
@@ -1350,7 +1350,7 @@ internal fun PageTabsBlock(block: PageBlock.Tabs, page: PageContext, glass: Glas
 internal fun PageBlurBlock(block: PageBlock.Blur, page: PageContext, glass: GlassState?) {
     val shape = RoundedCornerShape(block.corner)
     val accent = MaterialTheme.colorScheme.primary
-    val colors = block.colors.map { it.onChrome(accent, page.entry.values) }
+    val colors = block.colors.map { it.onChrome(accent, page.values) }
     val disableBlur by rememberPreference(DisableBlurKey, false)
     Box(Modifier.fillMaxWidth().height(block.height).clip(shape)) {
         if (glass != null && !disableBlur) {

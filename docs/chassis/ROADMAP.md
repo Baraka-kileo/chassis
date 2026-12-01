@@ -63,7 +63,7 @@ not only what is in it?" is yes (ENGINEERING.md, "The customisability rule").
 | 1 | **Home** | 6 (Home) | YouTube's Home feed is a module you can switch off; other modules fill Home | 15% |
 | 2 | **Search** | 5b + 6 (Search) | YouTube search is a module; filters, suggestions and load more for every module | 30% |
 | 3 | **Artist, album, playlist pages** | 5c + 6 (pages) | every page comes from a module | 45% |
-| 3b | **Designable pages** (owner, 2026-12-01) | 5c+ | one design model, the player's: song rows, cards, shelf layouts, page headers, Search and Library built from the player's bricks, plus list templates. Done when a Spotify-like library page with 2,000 songs scrolls smoothly on a cheap phone. Rows 4–7 were already built when this was added, so 3b is next | — |
+| 3b | **Designable pages** (owner, 2026-12-01) | 5c+ | one design model, the player's: song rows, cards, shelf layouts, page headers, Search and Library built from the player's bricks, plus list templates. Done when a Spotify-like library page with 2,000 songs scrolls smoothly on a cheap phone. **Built** (contract/TEMPLATES.md): song, card, artist, big and header templates; big-card, grid and chips drawn; page state | — |
 | 4 | **Up next and radio** | 5d + 6 | what plays next comes from a module | 55% |
 | 5 | **Library and saving** | 6 (library, edits) | YouTube's library and likes are a module | 65% |
 | 6 | **Account** | 5e + 6 | **Done.** any module can sign in (Mochy's WebView way); YouTube's account name through its module | 70% |
@@ -144,6 +144,13 @@ limit for each.
   rule, come with rows 8 and 9.
 - Build for the big services (YouTube Music, Spotify, Apple Music) and local files first, but
   never hard-code them: every contract stays neutral.
+
+**Row 3b status:** a look's `templates` ("song", "card", "artist", "big", "header") draw every
+song line, card and page header on Home, Search, Library shelves and module pages, with the
+player's own blocks and parser. Long lists use a light painter (glass simpler, no blur or motion)
+unless a template is `hero`. `big-card`, `grid` and `chips` are drawn at last. A tap with
+`"scope": "page"` sets page state. The showcase has all of it plus a 2,000-song page. Not yet:
+the app's own Library and local screens, and Search's filter chips.
 
 ### Row 7b: finish song recognition as a slot (owner, 2026-12-01)
 

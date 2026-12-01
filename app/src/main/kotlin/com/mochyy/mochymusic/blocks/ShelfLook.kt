@@ -11,7 +11,7 @@ object ShelfLook {
     private val Name = Regex("[a-z0-9-]{1,32}")
 
     /** the styles people can pick for a shelf, in the order the button goes through them; null is "as the module sent it" */
-    val Picks: List<String?> = listOf(null, ShelfStyle.ROW, ShelfStyle.ROUND_ROW, ShelfStyle.LIST_GRID, ShelfStyle.CHART)
+    val Picks: List<String?> = listOf(null, ShelfStyle.ROW, ShelfStyle.ROUND_ROW, ShelfStyle.LIST_GRID, ShelfStyle.CHART, ShelfStyle.BIG_CARD, ShelfStyle.GRID, ShelfStyle.CHIPS)
 
     /** "chart=row, list-grid=list" as a map; a pair that isn't two style names is left out */
     fun parse(raw: String?): Map<String, String> = raw.orEmpty()

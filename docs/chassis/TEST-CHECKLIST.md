@@ -125,3 +125,14 @@ Turn off the other samples and looks. Add the showcase (link at the top) and tur
 - ⬜ Same screen → Search: YouTube Music off. Search shows only the showcase results
 - ⬜ Turn the YouTube Music module off: Home, Search and YouTube pages show nothing from YouTube,
   and nothing crashes. Turn it on again: all come back
+
+## 13. Designable pages (row 3b, with the showcase module on)
+
+- ⬜ Home → "Sunset picks": each song is a rounded line with a cover, title, artist, length, a heart and ⋮
+- ⬜ Tap the heart on a song: it fills; Library → All shows it under "Liked in the showcase"
+- ⬜ "Mixes" is a row of wide cards with the title over the picture and a play button
+- ⬜ "Moods" is a row of small buttons (chips); tap "Rock": the Rock mix opens
+- ⬜ "Artists" are round
+- ⬜ Open the Rock mix: the top is the showcase header (big cover, title, heart, play, ⋮), not Mochy's
+- ⬜ "Speed test" → "2,000 songs": fling up and down fast. It stays smooth and doesn't crash
+- ⬜ Turn the showcase module off: rows, cards and page tops are Mochy's own again

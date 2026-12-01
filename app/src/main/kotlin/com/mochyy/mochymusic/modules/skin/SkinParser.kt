@@ -40,6 +40,7 @@ internal object SkinParser {
         sheet: JsonElement? = null,
         menu: JsonElement? = null,
         sheets: JsonElement? = null,
+        templates: JsonElement? = null,
     ): ModuleSkin? {
         val fromZip = files != null
         val parsedPlayers = SkinPlayerParser.players(player, players, moduleName, fromZip = fromZip)
@@ -60,7 +61,8 @@ internal object SkinParser {
             .mapNotNull { (id, o) -> id.trim().lowercase().takeIf { PageId.matches(it) }?.let { key -> (o as? JsonObject)?.let { SkinPlayerParser.sheet(key, it, moduleName, fromZip) } } }
             .distinctBy { it.id }
             .take(MaxSheets)
-        if (parsedPlayers.isEmpty() && parsedFont == null && parsedPages.isEmpty() && parsedActions.isEmpty() &&
+        val parsedTemplates = SkinPlayerParser.templates(templates, fromZip)
+        if (parsedTemplates.isEmpty() && parsedPlayers.isEmpty() && parsedFont == null && parsedPages.isEmpty() && parsedActions.isEmpty() &&
             parsedGlass == null && parsedBar == null && parsedMini == null &&
             parsedFloating == null && parsedSheet == null && parsedAppBg == null && parsedMenuStyle == null && parsedSheets.isEmpty()
         ) return null
@@ -82,6 +84,7 @@ internal object SkinParser {
             appBackground = parsedAppBg,
             menuStyle = parsedMenuStyle,
             sheets = parsedSheets,
+            templates = parsedTemplates,
         )
     }
 
@@ -543,11 +546,14 @@ internal object SkinParser {
         o.string("page")?.lowercase()?.takeIf { PageId.matches(it) }?.let { return ActionTarget.Page(it) }
         o.string("search")?.take(120)?.let { return ActionTarget.Search(it) }
         // toggle or set one of the module's own settings: "toggle": "glow" or "set": { "key": "tab", "value": "songs" }
-        o.string("toggle")?.trim()?.takeIf { it.isNotEmpty() && !it.startsWith("$") }?.let { return ActionTarget.SetField(it.take(60), null) }
+        // "scope": "page" keeps it on this page only, cleared when the person leaves it
+        val pageScope = o.string("scope")?.trim()?.lowercase() == "page"
+        o.string("toggle")?.trim()?.takeIf { it.isNotEmpty() && !it.startsWith("$") }?.let { return ActionTarget.SetField(it.take(60), null, pageScope) }
         (o["set"] as? JsonObject)?.let { setObj ->
             val key = setObj.string("key")?.take(60)
             val value = setObj.string("value")?.take(120)
-            if (key != null) return ActionTarget.SetField(key, value)
+            val scoped = pageScope || setObj.string("scope")?.trim()?.lowercase() == "page"
+            if (key != null) return ActionTarget.SetField(key, value, scoped)
         }
         // toggle or set an allowlisted safe Mochy app setting: "toggleSetting": "blur" or "setSetting": { "key": "pureBlack", "value": "true" }
         o.string("toggleSetting")?.let { SafeAppSettings.find(it) }?.let { return ActionTarget.SetAppSetting(it.id, null) }

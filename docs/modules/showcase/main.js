@@ -46,6 +46,10 @@ const artistId = (name) => "artist-" + name.toLowerCase().replace(/[^a-z0-9]+/g,
 const artistItem = (name) => ({ id: artistId(name), kind: "artist", title: name, subtitle: songs.filter((s) => s.artist === name).length + " songs", playable: true, saved: isSaved(artistId(name)) });
 const mixItem = (g) => ({ id: "mix-" + g, kind: "playlist", title: genres[g] + " mix", subtitle: songs.filter((s) => s.genre === g).length + " songs", playable: true, saved: isSaved("mix-" + g) });
 const allItem = () => ({ id: "all", kind: "playlist", title: "Everything", subtitle: songs.length + " songs", playable: true, saved: isSaved("all") });
+// a page of 2,000 songs, to check that a long designed list scrolls smoothly
+const BigListSize = 2000;
+const bigListItem = () => ({ id: "two-thousand", kind: "playlist", title: "2,000 songs", subtitle: "Speed test", playable: true });
+const bigList = () => Array.from({ length: BigListSize }, (_, i) => songs[i % songs.length]);
 const playlistItem = (p) => ({ id: p.id, kind: "playlist", title: p.title, subtitle: p.songs.length + " songs", playable: p.songs.length > 0, saved: true });
 
 // ---- the blocks ----
@@ -57,7 +61,9 @@ function home(request) {
   const shelves = [
     { id: "hero", title: name + " mix of the day", style: "big-card", items: [mood() === "all" ? allItem() : mixItem(mood())] },
     { id: "picks", title: name + " picks" + (mood() === "all" ? "" : " · " + genres[mood()]), style: "list-grid", more: mood() === "all" ? "all" : "mix-" + mood(), items: picks.map(songItem) },
-    { id: "mixes", title: "Mixes", style: "row", items: [allItem()].concat(Object.keys(genres).map(mixItem)) },
+    { id: "mixes", title: "Mixes", style: "big-card", items: [allItem()].concat(Object.keys(genres).map(mixItem)) },
+    { id: "moods", title: "Moods", style: "chips", items: Object.keys(genres).map(mixItem) },
+    { id: "test", title: "Speed test", style: "row", items: [bigListItem()] },
     { id: "artists", title: "Artists", style: "round-row", items: artists().map(artistItem) },
   ];
   const last = storage.get("lastSearch");
@@ -111,6 +117,7 @@ function library(request) {
 function page(request) {
   const id = String(request.id || "");
   if (id === "all") return mixPage("Everything", "Every song in the showcase", songs, "all");
+  if (id === "two-thousand") return mixPage("2,000 songs", "A long list, to test smooth scrolling", bigList(), id);
   if (id.startsWith("mix-") && genres[id.slice(4)]) {
     const g = id.slice(4);
     return mixPage(genres[g] + " mix", "Only " + genres[g].toLowerCase() + " songs", songs.filter((s) => s.genre === g), id);
@@ -148,6 +155,7 @@ const songsOf = (p) => p.songs.map((id) => songs.find((s) => s.id === id)).filte
 function tracks(request) {
   const id = String(request.id || "");
   if (id === "all") return songs;
+  if (id === "two-thousand") return bigList().slice(0, 200);
   if (id.startsWith("mix-")) return songs.filter((s) => "mix-" + s.genre === id);
   const name = artists().find((a) => artistId(a) === id);
   if (name) return songs.filter((s) => s.artist === name);

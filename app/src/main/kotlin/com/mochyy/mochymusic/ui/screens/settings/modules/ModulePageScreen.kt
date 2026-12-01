@@ -187,7 +187,9 @@ internal fun ModulePageSheetContent(
         return
     }
     var activeSheet by remember { mutableStateOf<SheetKind?>(null) }
+    val sheetState = remember(moduleId, pageId) { androidx.compose.runtime.mutableStateMapOf<String, String>() }
     val pageCtx = PageContext(
+        pageState = sheetState,
         entry = entry,
         skin = skin,
         onField = registry::setField,
@@ -252,7 +254,9 @@ internal fun ModulePage(
     val glass = remember(page) { if (page.frosted) GlassState() else null }
     val scale = page.size.factor(LocalConfiguration.current.screenWidthDp.toFloat(), entry.values)
     var activeSheet by remember { mutableStateOf<SheetKind?>(null) }
+    val ownState = remember(page.id) { androidx.compose.runtime.mutableStateMapOf<String, String>() }
     val blocks = PageContext(
+        pageState = ownState,
         entry = entry,
         skin = skin,
         onField = onField,
@@ -310,7 +314,12 @@ internal class PageContext(
     val onDismissSheet: (() -> Unit)? = null,
     val onOpenRouteOverride: ((String) -> Unit)? = null,
     val onRequestSheet: (SheetKind) -> Unit = {},
-)
+    /** chassis: this page's own state (chips, list or grid, sort), gone when the person leaves the page */
+    val pageState: androidx.compose.runtime.snapshots.SnapshotStateMap<String, String> = androidx.compose.runtime.mutableStateMapOf(),
+) {
+    /** the module's settings with this page's own state over them, for conditions and {$key} fills */
+    val values: Map<String, String> get() = if (pageState.isEmpty()) entry.values else entry.values + pageState
+}
 
 // the blocks one after another; containers and cards recurse through the same renderer
 @Composable
@@ -325,7 +334,7 @@ internal fun PageBlocks(blocks: List<PageBlock>, page: PageContext, glass: Glass
 private fun PageSingleBlock(block: PageBlock, page: PageContext, glass: GlassState?) {
     when (block) {
         is PageBlock.Conditional -> {
-            if (block.condition.holdsFor(page.entry.values)) {
+            if (block.condition.holdsFor(page.values)) {
                 PageSingleBlock(block.inner, page, glass)
             }
         }
@@ -337,7 +346,7 @@ private fun PageSingleBlock(block: PageBlock, page: PageContext, glass: GlassSta
             }
         }
         is PageBlock.Card -> PageCardBlock(block, glass, page) { PageBlocks(block.blocks, page, glass = null) }
-        is PageBlock.Shader -> PageShaderBlock(block, page.skin, page.entry.values)
+        is PageBlock.Shader -> PageShaderBlock(block, page.skin, page.values)
         is PageBlock.Blur -> PageBlurBlock(block, page, glass)
         is PageBlock.Row -> Row(horizontalArrangement = Arrangement.spacedBy(block.gap), modifier = Modifier.fillMaxWidth()) {
             block.blocks.forEach { child ->
@@ -405,7 +414,7 @@ private fun PageBackdrop(page: SkinPage, skin: ModuleSkin, glass: GlassState?, v
 private fun PageCardBlock(block: PageBlock.Card, glass: GlassState?, page: PageContext, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(block.corner)
     val accent = MaterialTheme.colorScheme.primary
-    val values = page.entry.values
+    val values = page.values
     val colors = block.colors.map { it.onChrome(accent, values) }
     val runAction = if (block.target != null) rememberPageActionRunner(page) else null
     Box(
@@ -462,7 +471,7 @@ private fun PageActionButtonBlock(block: PageBlock.ActionButton, page: PageConte
     }.collectAsState()
     val runAction = rememberPageActionRunner(page)
     val accent = MaterialTheme.colorScheme.primary
-    val resolvedColors = block.colors.map { it.onChrome(accent, page.entry.values) }
+    val resolvedColors = block.colors.map { it.onChrome(accent, page.values) }
     val bgColors = when {
         resolvedColors.isNotEmpty() -> resolvedColors
         block.filled -> listOf(Color.White)
@@ -487,7 +496,7 @@ private fun PageActionButtonBlock(block: PageBlock.ActionButton, page: PageConte
         glass = glass,
         glassRadius = block.glass,
         colors = if (block.glass != null) block.colors else emptyList(),
-        values = page.entry.values,
+        values = page.values,
         modifier = Modifier
             .fillMaxWidth()
             .then(
@@ -515,7 +524,7 @@ private fun PageActionButtonBlock(block: PageBlock.ActionButton, page: PageConte
                 Spacer(Modifier.width(8.dp))
             }
             Text(
-                page.subject.fill(block.text, page.entry.values, playing),
+                page.subject.fill(block.text, page.values, playing),
                 fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
                 color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
@@ -545,18 +554,18 @@ internal fun rememberPageActionRunner(page: PageContext): (ActionTarget) -> Unit
             val playing = connection?.mediaMetadata?.value
             when (target) {
                 is ActionTarget.Link -> {
-                    val url = page.subject.fill(target.template, page.entry.values, playing)
+                    val url = page.subject.fill(target.template, page.values, playing)
                     if (ModuleActionGuard.isSafeFinalUrl(url)) context.openDevUrl(url)
                 }
                 is ActionTarget.Page -> openRoute(modulePageRoute(page.entry.id, target.id))
                 is ActionTarget.Search -> {
-                    val query = page.subject.fill(target.template, page.entry.values, playing).trim()
+                    val query = page.subject.fill(target.template, page.values, playing).trim()
                     if (query.isNotEmpty()) openRoute(searchRoute(query))
                 }
                 is ActionTarget.Route -> SafeModuleRoutes.sanitize(target.route)?.let(openRoute)
                 is ActionTarget.SetField -> {
-                    val next = target.value ?: if (page.entry.values[target.key].equals("true", ignoreCase = true)) "false" else "true"
-                    page.onField(page.entry.id, target.key, next)
+                    val next = target.value ?: if (page.values[target.key].equals("true", ignoreCase = true)) "false" else "true"
+                    if (target.page) page.pageState[target.key] = next else page.onField(page.entry.id, target.key, next)
                 }
                 is ActionTarget.SetAppSetting -> scope.launch { applySafeAppSetting(context, target.key, target.value) }
                 // a module sheet holds player blocks, so it only opens over the player, never from a page
@@ -776,11 +785,11 @@ private fun PageBlockView(block: PageBlock, page: PageContext) {
     val navController = page.navController
     when (block) {
         is PageBlock.Heading -> Text(
-            page.subject.fill(block.text, page.entry.values, playing), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = Color.White,
+            page.subject.fill(block.text, page.values, playing), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = Color.White,
             modifier = Modifier.padding(top = 8.dp, start = 4.dp),
         )
         is PageBlock.Paragraph -> Text(
-            page.subject.fill(block.text, page.entry.values, playing), fontFamily = InterFontFamily, fontSize = 14.sp, lineHeight = 20.sp, color = LabColors.Secondary,
+            page.subject.fill(block.text, page.values, playing), fontFamily = InterFontFamily, fontSize = 14.sp, lineHeight = 20.sp, color = LabColors.Secondary,
             modifier = Modifier.padding(horizontal = 4.dp),
         )
         is PageBlock.Picture -> AsyncImage(
@@ -796,12 +805,12 @@ private fun PageBlockView(block: PageBlock, page: PageContext) {
                 .clip(RoundedCornerShape(24.dp))
                 .background(Color.White)
                 .clickable {
-                    val url = page.subject.fill(block.link, page.entry.values, playing)
+                    val url = page.subject.fill(block.link, page.values, playing)
                     if (ModuleActionGuard.isSafeFinalUrl(url)) context.openDevUrl(url)
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Text(page.subject.fill(block.text, page.entry.values, playing), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Color.Black)
+            Text(page.subject.fill(block.text, page.values, playing), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Color.Black)
         }
         PageBlock.Divider -> Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.12f)))
         is PageBlock.Space -> Spacer(Modifier.height(block.size))

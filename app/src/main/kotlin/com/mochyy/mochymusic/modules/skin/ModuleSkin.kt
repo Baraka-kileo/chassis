@@ -41,6 +41,8 @@ class ModuleSkin(
     val menuStyle: SkinMenuStyle? = null,
     /** the module's own sheets, any player block inside, opened with "openSheet" from a button, a box or a menu item */
     val sheets: List<SkinSheet> = emptyList(),
+    /** chassis: how one item is drawn in lists and shelves ("song", "card", "artist", "big"), with the player's own blocks */
+    val templates: Map<String, SkinTemplate> = emptyMap(),
 ) {
     /** the first player, the one the look switches to when it's turned on */
     val player: SkinPlayer? get() = players.firstOrNull()
@@ -48,7 +50,7 @@ class ModuleSkin(
     // a player, a font, a glass, a nav bar, a mini player, floating lyrics, sheet/menu style or app background changes how mochy looks; pages and menu rows alone don't
     val restyles: Boolean
         get() = players.isNotEmpty() || font != null || glass != null || bar != null || mini != null ||
-            floating != null || sheet != null || appBackground != null || menuStyle != null
+            floating != null || sheet != null || appBackground != null || menuStyle != null || templates.isNotEmpty()
 
     /** the pages that take one of mochy's own pages over */
     val takeovers: List<SkinPage> get() = pages.filter { it.replaces.isNotEmpty() }
@@ -747,6 +749,32 @@ sealed interface SkinBlock {
     }
 }
 
+// ---- chassis: item templates ------------------------------------------------------------------
+
+/**
+ * One item (a song line, a card, an artist, a big card) drawn with the player's own blocks. Text and
+ * labels read the item: {title}, {subtitle}, {duration}, {kind}, {number}; a cover block shows the
+ * item's picture. In long lists heavy effects (glass, blur, moving blocks) are drawn simpler, unless
+ * [hero] keeps them, which suits a template drawn once or a few times, like "big".
+ */
+@Immutable
+data class SkinTemplate(
+    val blocks: List<SkinBlock>,
+    /** a card's width; null keeps the app's own size for that kind */
+    val width: androidx.compose.ui.unit.Dp? = null,
+    val hero: Boolean = false,
+) {
+    companion object {
+        const val SONG = "song"
+        const val CARD = "card"
+        const val ARTIST = "artist"
+        const val BIG = "big"
+        /** an album, artist or playlist page's top: {title}, {subtitle} (its numbers), {cover}; play, like and menu buttons */
+        const val HEADER = "header"
+        val Kinds = setOf(SONG, CARD, ARTIST, BIG, HEADER)
+    }
+}
+
 // ---- the module's own sheets ------------------------------------------------------------------
 
 /** how a module sheet is drawn: in mochy's own sheet, or entirely the module's (its background, corners and height) */
@@ -1086,8 +1114,12 @@ sealed interface ActionTarget {
     data class Route(val route: String) : ActionTarget
     /** invokes one of Mochy's built-in player/app controls */
     data class Control(val kind: ButtonKind) : ActionTarget
-    /** toggles or sets one of the module's own settings (when [value] is null, toggles "true"/"false") */
-    data class SetField(val key: String, val value: String? = null) : ActionTarget
+    /**
+     * toggles or sets one of the module's own settings (when [value] is null, toggles "true"/"false").
+     * chassis: with [page] it sets page state instead: kept on that one page only and gone when you
+     * leave it (a filter chip, list or grid, a sort), so it never clashes with a saved setting.
+     */
+    data class SetField(val key: String, val value: String? = null, val page: Boolean = false) : ActionTarget
     /** toggles or sets an allowlisted safe Mochy app setting (validated against SafeAppSettings) */
     data class SetAppSetting(val key: String, val value: String? = null) : ActionTarget
     /** opens one of the module's own sheets over the player */

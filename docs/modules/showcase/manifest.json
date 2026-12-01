@@ -33,6 +33,56 @@
     "strokeColor": "#22FFFFFF"
   },
 
+  "templates": {
+    "song": { "blocks": [
+      { "type": "box", "direction": "row", "gap": 12, "padding": 8, "corner": 16, "fill": "#14FFFFFF", "blocks": [
+        { "type": "cover", "width": 52, "height": 52, "corner": 12 },
+        { "type": "column", "gap": 2, "blocks": [
+          { "type": "title", "size": 15, "weight": "bold", "lines": 1 },
+          { "type": "artist", "size": 13, "lines": 1 }
+        ] },
+        { "type": "text", "text": "{duration}", "size": 12 },
+        { "type": "button", "action": "like", "size": 36 },
+        { "type": "button", "action": "menu", "size": 36 }
+      ] }
+    ] },
+    "card": { "width": 156, "blocks": [
+      { "type": "cover", "size": 1, "corner": 22, "shadow": true },
+      { "type": "title", "size": 14, "weight": "bold", "lines": 1 },
+      { "type": "artist", "size": 12, "lines": 1 }
+    ] },
+    "artist": { "width": 120, "blocks": [
+      { "type": "cover", "shape": "circle", "size": 1 },
+      { "type": "title", "size": 14, "weight": "bold", "lines": 1, "align": "center" }
+    ] },
+    "big": { "width": 300, "hero": true, "blocks": [
+      { "type": "stack", "align": "bottom", "blocks": [
+        { "type": "cover", "size": 1, "aspect": "16:10", "corner": 26, "shadow": true },
+        { "type": "box", "direction": "row", "padding": 14, "corner": 26, "colors": ["#00000000", "#CC000000"], "blocks": [
+          { "type": "column", "gap": 2, "blocks": [
+            { "type": "title", "size": 20, "weight": "bold", "color": "#FFFFFF", "lines": 1 },
+            { "type": "artist", "size": 13, "color": "#CCFFFFFF", "lines": 1 }
+          ] },
+          { "type": "button", "action": "play", "size": 44, "fill": "accent", "color": "#000000" }
+        ] }
+      ] }
+    ] },
+    "header": { "hero": true, "blocks": [
+      { "type": "cover", "size": 0.62, "corner": 28, "shadow": true },
+      { "type": "space", "size": 12 },
+      { "type": "title", "size": 26, "weight": "bold", "align": "center" },
+      { "type": "artist", "size": 14, "align": "center" },
+      { "type": "space", "size": 10 },
+      { "type": "row", "gap": 14, "blocks": [
+        { "type": "space", "grow": true },
+        { "type": "button", "action": "like", "size": 44 },
+        { "type": "button", "action": "play", "size": 60, "fill": "accent", "color": "#000000" },
+        { "type": "button", "action": "menu", "size": 44 },
+        { "type": "space", "grow": true }
+      ] }
+    ] }
+  },
+
   "settings": [
     { "key": "theme", "label": "Theme", "type": "select", "default": "sunset",
       "description": "Changes the app's colour and the names of the shelves on Home.",

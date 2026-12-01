@@ -101,6 +101,10 @@ data class ActiveMenuStyle(val skin: ModuleSkin, val style: SkinMenuStyle, val v
 @Immutable
 data class ActiveModuleSheets(val skin: ModuleSkin, val values: Map<String, String>)
 
+/** chassis: the highest look's item templates, with its settings for their conditions and colours */
+@Immutable
+data class ActiveTemplates(val skin: ModuleSkin, val templates: Map<String, SkinTemplate>, val values: Map<String, String>)
+
 /** a skin and its module's settings right now */
 internal data class LookValues(val skin: ModuleSkin, val values: Map<String, String>)
 
@@ -118,6 +122,7 @@ internal data class SkinParts(
     val appBackground: LookValues? = null,
     val menuStyle: LookValues? = null,
     val sheets: List<LookValues> = emptyList(),
+    val templates: LookValues? = null,
 )
 
 object ActiveSkin {
@@ -147,6 +152,10 @@ object ActiveSkin {
 
     /** the glass the nav bar and mini player draw while bottomBar is MODULE; null when the look has none or it didn't compile */
     var glass: ActiveGlass? by mutableStateOf(null)
+        private set
+
+    /** chassis: the highest look's item templates, null to keep mochy's own rows and cards */
+    var templates: ActiveTemplates? by mutableStateOf(null)
         private set
 
     /** the highest look's own nav bar, null to keep mochy's */
@@ -287,6 +296,8 @@ object ActiveSkin {
                 if (nextAppBg != appBackground) appBackground = nextAppBg
                 val nextMenuStyle = parts.menuStyle?.let { (skin, values) -> skin.menuStyle?.let { ActiveMenuStyle(skin, it, values) } }
                 if (nextMenuStyle != menuStyle) menuStyle = nextMenuStyle
+                val nextTemplates = parts.templates?.let { (skin, values) -> skin.templates.takeIf { it.isNotEmpty() }?.let { ActiveTemplates(skin, it, values) } }
+                if (nextTemplates != templates) templates = nextTemplates
                 val nextSheets = parts.sheets.associate { (skin, values) -> skin.moduleId to ActiveModuleSheets(skin, values) }
                 if (nextSheets != moduleSheets) moduleSheets = nextSheets
                 val nextTakeovers = takeoversOf(parts.pages)

@@ -3085,6 +3085,43 @@ half4 main(float2 p) {
 <div class="note">it shows on phones; a tablet or a phone on its side keeps mochy's wide bar and its mini player. a tap on the pill outside your buttons opens the player, as always. keep it small: the pill is 64 dp tall, so 36 dp buttons and 14 sp words fit best. anything that moves (a visualizer, a loop) runs while the mini player shows, so use them gently.</div>
 </article>
 
+<article class="page" id="modules-templates" data-group="Interfaces" data-title="Your own rows &amp; cards">
+<h1>Your own rows &amp; cards</h1>
+<p class="sub">design one song line or card with the player's blocks, and the app draws every item with it</p>
+<p>add <code>"templates"</code> to your look's manifest. each one is a list of <a href="#modules-player-blocks">player blocks</a>, the same ones you already know. the app repeats it for every item:</p>
+<pre><code class="json">"templates": {
+  "song": { "blocks": [
+    { "type": "box", "direction": "row", "gap": 12, "padding": 8, "corner": 16, "fill": "#14FFFFFF", "blocks": [
+      { "type": "cover", "width": 52, "height": 52, "corner": 12 },
+      { "type": "column", "gap": 2, "blocks": [
+        { "type": "title", "size": 15, "weight": "bold" },
+        { "type": "artist", "size": 13 }
+      ] },
+      { "type": "text", "text": "{duration}", "size": 12 },
+      { "type": "button", "action": "like", "size": 36 },
+      { "type": "button", "action": "menu", "size": 36 }
+    ] }
+  ] },
+  "card":   { "width": 156, "blocks": [ { "type": "cover", "size": 1, "corner": 22 }, { "type": "title", "size": 14 } ] },
+  "artist": { "width": 120, "blocks": [ { "type": "cover", "shape": "circle", "size": 1 }, { "type": "title", "size": 14, "align": "center" } ] },
+  "big":    { "width": 300, "hero": true, "blocks": [ ... ] },
+  "header": { "hero": true, "blocks": [ ... ] }
+}</code></pre>
+<div class="table"><table>
+<tr><th>template</th><th>draws</th></tr>
+<tr><td><code>song</code></td><td>every song line on Home, Search, Library and pages</td></tr>
+<tr><td><code>card</code></td><td>cards in rows and grids</td></tr>
+<tr><td><code>artist</code></td><td>artists</td></tr>
+<tr><td><code>big</code></td><td>big-card shelves (uses <code>card</code> when you leave it out)</td></tr>
+<tr><td><code>header</code></td><td>the top of an album, artist or playlist page</td></tr>
+</table></div>
+<p><b>what the blocks read:</b> <code>title</code> is the item's title, <code>artist</code> its second line, <code>cover</code> its picture, <code>time</code> its length. a <code>text</code> fills <code>{title}</code>, <code>{subtitle}</code>, <code>{duration}</code>, <code>{kind}</code>, <code>{number}</code> and your <code>{$setting}</code> values. buttons: <code>like</code> saves the item, <code>menu</code> opens its menu, <code>play</code> plays or opens it.</p>
+<p><b>long lists stay smooth:</b> in lists, glass is drawn as a soft see-through fill, and blur, shadows and animation are left out. <code>"hero": true</code> keeps them, for a template drawn only a few times, like big cards and the page header. progress, lyrics, controls and the queue don't work in a template.</p>
+<p><b>shelf styles:</b> <code>big-card</code>, <code>grid</code> and <code>chips</code> are drawn too.</p>
+<p><b>page state:</b> a tap with <code>"scope": "page"</code> sets a value only for this page, gone when the person leaves: <code>{ "set": { "key": "view", "value": "grid" }, "scope": "page" }</code>. good for filter chips, list or grid, and sort.</p>
+<p>leave <code>templates</code> out and the app keeps its own rows and cards. the showcase module has all five, and a 2,000-song page to try.</p>
+</article>
+
 <article class="page" id="modules-pages" data-group="Interfaces" data-title="Your own pages">
 <h1>Your own pages</h1>
 <p class="sub">pages with layered backgrounds, frosted cards, touch shaders, settings and menu rows</p>

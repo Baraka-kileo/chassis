@@ -56,6 +56,16 @@ internal object SkinPlayerParser {
         return SkinVariant(id, v.string("name")?.take(40) ?: id, player.copy(id = parsed.id, name = parsed.name, editor = parsed.editor), values)
     }
 
+    /** chassis: "templates": { "song": { "blocks": [...], "styles": {...} }, ... } read with the player's own block reader */
+    fun templates(element: JsonElement?, fromZip: Boolean): Map<String, SkinTemplate> =
+        (element as? JsonObject)?.entries.orEmpty().mapNotNull { (name, raw) ->
+            val kind = name.trim().lowercase().takeIf { it in SkinTemplate.Kinds } ?: return@mapNotNull null
+            val o = raw as? JsonObject ?: return@mapNotNull null
+            val reader = Reader(fromZip, styleSheet(o["styles"]), SkinAnimationParser.library(o["keyframes"]))
+            val blocks = reader.blocks(o["blocks"], depth = 1).takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            kind to SkinTemplate(blocks, width = o.float("width")?.coerceIn(48f, 600f)?.dp, hero = o.bool("hero") ?: false)
+        }.toMap()
+
     /** null when it has no block mochy knows; shaders only count from a zip, the same as a glass */
     fun player(o: JsonObject, fallbackName: String, fromZip: Boolean): SkinPlayer? {
         val reader = Reader(fromZip, styleSheet(o["styles"]), SkinAnimationParser.library(o["keyframes"]))

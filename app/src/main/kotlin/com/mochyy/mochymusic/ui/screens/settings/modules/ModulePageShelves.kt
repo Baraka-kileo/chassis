@@ -46,7 +46,7 @@ internal fun PageShelvesBlock(block: PageBlock.Shelves, page: PageContext) {
     // a search's words may follow the song that's playing: {nowArtist}
     val follows = block.from == ShelvesFrom.Search && '{' in block.query.orEmpty()
     val playing by remember(connection, follows) { if (follows) connection?.mediaMetadata ?: NoMeta else NoMeta }.collectAsState()
-    val query = block.query?.let { page.subject.fill(it, page.entry.values, playing) }
+    val query = block.query?.let { page.subject.fill(it, page.values, playing) }
     // Home asks again when a module goes on or off or its settings change, and when the person rearranges
     val homeChanges by remember(block.from) { if (block.from == ShelvesFrom.Home) home.changes else emptyFlow() }.collectAsState(initial = null)
     val layoutVersion by home.layout.version.collectAsState()

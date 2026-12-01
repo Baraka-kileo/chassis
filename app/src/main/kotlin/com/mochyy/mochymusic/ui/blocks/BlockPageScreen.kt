@@ -16,6 +16,10 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import com.mochyy.mochymusic.modules.skin.ActiveSkin
+import com.mochyy.mochymusic.modules.skin.SkinTemplate
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -121,6 +125,128 @@ fun BlockPageScreen(
     val count = page.shelves.sumOf { it.items.size }
     val thisQueue = queueTitle == title
 
+    val active = ActiveSkin.templates
+    val saveItem: (Item) -> Unit = { item ->
+        edits.scope.launch { edits.save(item.ref, item.kind, !edits.isSaved(item, edits.marks.value)) }
+    }
+    val rows: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
+        shelves.forEachIndexed { index, (shelf, items) ->
+            if (shelves.size > 1 || shelf.title != title) {
+                item(key = "shelf_title_${index}_${shelf.id}", contentType = "title") {
+                    Text(
+                        text = shelf.title,
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
+                    )
+                }
+            }
+            if (shelf.style in LineStyles) {
+                items.forEachIndexed { position, item ->
+                    item(key = "shelf_${index}_${shelf.id}_${position}_${item.ref.id}", contentType = "track") {
+                        val songTemplate = active?.templates?.get(SkinTemplate.SONG)
+                        if (songTemplate != null && active != null) {
+                            ItemTemplateView(
+                                template = songTemplate,
+                                item = item.copy(saved = edits.isSaved(item, marks)),
+                                cover = rememberCover(item),
+                                number = position + 1,
+                                skin = active.skin,
+                                values = active.values,
+                                actions = ItemActions(tap = { open(item) }, menu = { menu(item) }, save = { saveItem(item) }),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .combinedClickable(onClick = { open(item) }, onLongClick = { menu(item) })
+                                    .padding(horizontal = 20.dp, vertical = 4.dp),
+                            )
+                        } else PlaylistTrackRow(
+                            thumbnailUrl = rememberCover(item),
+                            title = if (shelf.style == ShelfStyle.CHART) "${position + 1}. ${item.title}" else item.title,
+                            subtitle = item.subtitle.orEmpty(),
+                            isActive = false,
+                            isPlaying = isPlaying,
+                            onClick = { open(item) },
+                            onLongClick = { menu(item) },
+                            onMenuClick = { menu(item) },
+                            // a heart on songs when their module can save them
+                            liked = if (item.kind == ItemKind.SONG && edits.edits(item.ref)) edits.isSaved(item, marks) else null,
+                            onLikeClick = {
+                                edits.scope.launch { edits.save(item.ref, item.kind, !edits.isSaved(item, edits.marks.value)) }
+                            },
+                            coverShape = if (item.kind == ItemKind.ARTIST) CircleShape else com.mochyy.mochymusic.ui.component.detail.TrackShape,
+                        )
+                    }
+                }
+            } else {
+                item(key = "shelf_row_${index}_${shelf.id}", contentType = "cardRow") {
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        itemsIndexed(items, key = { position, item -> "${position}_${item.ref.id}" }) { position, item ->
+                            val cardKind = if (shelf.style == ShelfStyle.ROUND_ROW || item.kind == ItemKind.ARTIST) SkinTemplate.ARTIST else SkinTemplate.CARD
+                            val cardTemplate = active?.templates?.get(cardKind)
+                            if (cardTemplate != null && active != null) {
+                                ItemTemplateView(
+                                    template = cardTemplate,
+                                    item = item.copy(saved = edits.isSaved(item, marks)),
+                                    cover = rememberCover(item),
+                                    number = position + 1,
+                                    skin = active.skin,
+                                    values = active.values,
+                                    actions = ItemActions(tap = { open(item) }, menu = { menu(item) }, save = { saveItem(item) }),
+                                    modifier = Modifier.combinedClickable(onClick = { open(item) }, onLongClick = { menu(item) }),
+                                )
+                            } else HomeCoverCard(
+                                title = item.title,
+                                subtitle = item.subtitle,
+                                thumbnailUrl = rememberCover(item),
+                                circular = shelf.style == ShelfStyle.ROUND_ROW || item.kind == ItemKind.ARTIST,
+                                modifier = Modifier.combinedClickable(onClick = { open(item) }, onLongClick = { menu(item) }),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // a look with a "header" template draws the page's top itself: banner, cover, title, buttons, numbers
+    val headerTemplate = active?.templates?.get(SkinTemplate.HEADER)
+    if (headerTemplate != null && active != null) {
+        val headerItem = Item(
+            ref = viewModel.ref,
+            kind = page.header.kind,
+            title = title,
+            subtitle = listOfNotNull(
+                page.header.subtitle ?: stringResource(R.string.block_n_items, count),
+                page.header.year?.toString(),
+                page.header.stats,
+            ).joinToString(" · "),
+            art = page.header.art ?: page.header.banner,
+            playable = page.header.playable,
+            saved = edits.isSaved(Item(viewModel.ref, page.header.kind, title, saved = page.header.saved), marks),
+        )
+        TemplatePage(
+            header = headerTemplate,
+            active = active,
+            item = headerItem,
+            lazyListState = lazyListState,
+            actions = ItemActions(
+                tap = { if (thisQueue) playerConnection.togglePlayPause() else play(viewModel.ref, title) },
+                menu = {
+                    if (pageEdits) menuState.show {
+                        ModulePageMenu(viewModel.ref, page.header, onDismiss = menuState::dismiss, onDeleted = { navController.navigateUp() })
+                    }
+                },
+                save = { saveItem(headerItem) },
+            ),
+            onBack = { navController.navigateUp() },
+            rows = rows,
+        )
+        return
+    }
+
     GeneratedPlaylistPage(
         title = title,
         coverUrl = page.header.art ?: page.header.banner,
@@ -151,57 +277,49 @@ fun BlockPageScreen(
                 }
             }
         } else null,
-    ) {
-        shelves.forEachIndexed { index, (shelf, items) ->
-            if (shelves.size > 1 || shelf.title != title) {
-                item(key = "shelf_title_${index}_${shelf.id}", contentType = "title") {
-                    Text(
-                        text = shelf.title,
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
-                    )
-                }
+    ) { rows() }
+}
+
+/** the page's top drawn from the look's "header" template, then the same rows, in the app's own list */
+@Composable
+private fun TemplatePage(
+    header: SkinTemplate,
+    active: com.mochyy.mochymusic.modules.skin.ActiveTemplates,
+    item: Item,
+    lazyListState: androidx.compose.foundation.lazy.LazyListState,
+    actions: ItemActions,
+    onBack: () -> Unit,
+    rows: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
+) {
+    Box(Modifier.fillMaxSize()) {
+        androidx.compose.foundation.lazy.LazyColumn(
+            state = lazyListState,
+            contentPadding = LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Bottom).asPaddingValues(),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            item(key = "template_header", contentType = "header") {
+                ItemTemplateView(
+                    template = header,
+                    item = item,
+                    cover = item.art,
+                    number = 1,
+                    skin = active.skin,
+                    values = active.values,
+                    actions = actions,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.statusBars)
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                )
             }
-            if (shelf.style in LineStyles) {
-                items.forEachIndexed { position, item ->
-                    item(key = "shelf_${index}_${shelf.id}_${position}_${item.ref.id}", contentType = "track") {
-                        PlaylistTrackRow(
-                            thumbnailUrl = rememberCover(item),
-                            title = if (shelf.style == ShelfStyle.CHART) "${position + 1}. ${item.title}" else item.title,
-                            subtitle = item.subtitle.orEmpty(),
-                            isActive = false,
-                            isPlaying = isPlaying,
-                            onClick = { open(item) },
-                            onLongClick = { menu(item) },
-                            onMenuClick = { menu(item) },
-                            // a heart on songs when their module can save them
-                            liked = if (item.kind == ItemKind.SONG && edits.edits(item.ref)) edits.isSaved(item, marks) else null,
-                            onLikeClick = {
-                                edits.scope.launch { edits.save(item.ref, item.kind, !edits.isSaved(item, edits.marks.value)) }
-                            },
-                            coverShape = if (item.kind == ItemKind.ARTIST) CircleShape else com.mochyy.mochymusic.ui.component.detail.TrackShape,
-                        )
-                    }
-                }
-            } else {
-                item(key = "shelf_row_${index}_${shelf.id}", contentType = "cardRow") {
-                    LazyRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        itemsIndexed(items, key = { position, item -> "${position}_${item.ref.id}" }) { _, item ->
-                            HomeCoverCard(
-                                title = item.title,
-                                subtitle = item.subtitle,
-                                thumbnailUrl = rememberCover(item),
-                                circular = shelf.style == ShelfStyle.ROUND_ROW || item.kind == ItemKind.ARTIST,
-                                modifier = Modifier.combinedClickable(onClick = { open(item) }, onLongClick = { menu(item) }),
-                            )
-                        }
-                    }
-                }
-            }
+            rows()
+        }
+        androidx.compose.material3.IconButton(
+            onClick = onBack,
+            modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(4.dp),
+        ) {
+            androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.arrow_back), contentDescription = null)
         }
     }
 }
+

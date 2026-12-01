@@ -314,6 +314,7 @@ class ModuleRegistry @Inject constructor(
                 sheet = looks.firstOrNull { it.skin?.sheet != null }?.let { entry -> entry.skin?.let { LookValues(it, entry.values) } },
                 appBackground = looks.firstOrNull { it.skin?.appBackground != null }?.let { entry -> entry.skin?.let { LookValues(it, entry.values) } },
                 menuStyle = looks.firstOrNull { it.skin?.menuStyle != null }?.let { entry -> entry.skin?.let { LookValues(it, entry.values) } },
+                templates = looks.firstOrNull { it.skin?.templates?.isNotEmpty() == true }?.let { entry -> entry.skin?.let { LookValues(it, entry.values) } },
                 // a page can take one of mochy's over from any module that's on, not only a look
                 pages = list.filter { it.active }.mapNotNull { entry -> entry.skin?.takeIf { it.takeovers.isNotEmpty() }?.let { LookValues(it, entry.values) } },
                 // any module that's on can bring sheets, not only a look
@@ -359,6 +360,7 @@ class ModuleRegistry @Inject constructor(
         if (entry.skin?.sheet != null) add("sheet")
         if (entry.skin?.appBackground != null) add("appBackground")
         if (entry.skin?.menuStyle != null) add("menuStyle")
+        if (entry.skin?.templates?.isNotEmpty() == true) add("templates")
     }
 
     // the first look above [entry] that takes something [entry] also brings, for its page to say so
