@@ -167,7 +167,7 @@ internal object SafeModuleRoutes {
         "library/local/added", "library/local/albums", "library/local/artists", "library/local/playlists",
         "library/cached/added", "library/cached/albums", "library/cached/artists", "library/cached/playlists",
         "library/imported", "library/imported/playlists", "library/imported/albums",
-        "history", "stats", "explore", "mood_and_genres", "new_release", "local_genre",
+        "history", "stats", "mood_and_genres", "new_release", "local_genre",
         "section_detail", "coming_soon",
         // safe settings destinations
         "mochy_settings", "audio_lab", "equalizer", "audio_fx", "audio_stage", "audio_quality",
@@ -202,6 +202,8 @@ internal object SafeModuleRoutes {
         "crossmix" to "crossmix_settings",
         "transition" to "crossmix_settings",
         "search" to "search_input",
+        // the nav bar already reads "explore" as Search; this app has no explore screen of its own
+        "explore" to "search_input",
         "playlists" to "library/playlists",
         "songs" to "library/songs",
         "liked" to "auto_playlist/liked",

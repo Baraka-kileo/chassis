@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.ui.player
 
+import com.mochyy.mochymusic.ui.component.navigateModuleRoute
 import com.mochyy.mochymusic.ui.screens.devices.showDeviceIntegration
 
 import androidx.compose.animation.animateColorAsState
@@ -557,8 +558,7 @@ private fun PlayerSheet(
                 state.collapseSoft()
             },
             onOpenRoute = { route ->
-                navController.navigate(route)
-                state.collapseSoft()
+                if (navController.navigateModuleRoute(route)) state.collapseSoft()
             },
             onClose = { state.collapseSoft() },
             onQueue = { styleQueueOpen = true },
@@ -1945,8 +1945,7 @@ private fun PlayerSheet(
                 onFullVideo = enterVideoMode,
                 onEqualizer = openEqualizer,
                 onOpenRoute = { route ->
-                    navController.navigate(route)
-                    state.collapseSoft()
+                    if (navController.navigateModuleRoute(route)) state.collapseSoft()
                 },
                 onDismiss = {
                     showActionMenu = false

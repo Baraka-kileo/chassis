@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.ui.screens.settings.modules
 
+import com.mochyy.mochymusic.ui.component.navigateModuleRoute
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -536,7 +537,7 @@ internal fun rememberPageActionRunner(page: PageContext): (ActionTarget) -> Unit
     val scope = rememberCoroutineScope()
 
     val openRoute: (String) -> Unit = { route ->
-        page.onOpenRouteOverride?.invoke(route) ?: page.navController.navigate(route)
+        page.onOpenRouteOverride?.invoke(route) ?: page.navController.navigateModuleRoute(route)
     }
 
     return { target ->
@@ -723,7 +724,7 @@ private fun PageNativeSheetHost(kind: SheetKind, page: PageContext, onDismiss: (
             fromLyrics = false,
             onFullVideo = onDismiss,
             onEqualizer = { onDismiss(); page.navController.navigate("equalizer") },
-            onOpenRoute = { route -> onDismiss(); page.navController.navigate(route) },
+            onOpenRoute = { route -> onDismiss(); page.navController.navigateModuleRoute(route) },
             onDismiss = onDismiss,
             onEditPlayer = onDismiss,
             modifier = Modifier.fillMaxSize(),

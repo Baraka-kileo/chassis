@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.ui.screens.settings.modules
 
+import com.mochyy.mochymusic.ui.component.navigateModuleRoute
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -516,7 +517,7 @@ internal fun PageSettingsLinkBlock(block: PageBlock.SettingsLink, page: PageCont
         glass = glass,
         glassRadius = block.glass,
         modifier = Modifier.fillMaxWidth(),
-        onClick = { page.navController.navigate(route) },
+        onClick = { page.navController.navigateModuleRoute(route) },
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

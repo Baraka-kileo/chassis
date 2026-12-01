@@ -75,6 +75,16 @@ two modules' apps have to look alike: not every Home, Search, album or artist pa
 - **New features arrive as blocks.** Anything new (listen together, social, video) comes as a
   block that modules fill and looks design, never as a hard-coded screen. That is how the app
   stays open to things nobody has thought of yet.
+- **One design model: the player's** (owner, 2026-12-01). Pages use the player's bricks, one
+  action per tap from the player's own list (`ButtonKind`, `actionTarget`) plus item actions
+  (open, play, save, menu), settings as the glue (a filter chip sets a setting; `when` and
+  `states` react to it), and the same `on` and styles. If you can design the player, you can
+  design any page, with nothing new to learn. The **one new idea is templates for lists**: design
+  one song row or card from bricks with fields like `{title}`, `{subtitle}`, `{cover}`,
+  `{duration}`, and the app repeats it lazily. Finish line: a Spotify-like library page built
+  from bricks, 2,000 songs, smooth on a cheap phone, no crash.
+- **A module never crashes the app.** Anything a module asks for (a screen, a route, a value)
+  is checked first; what can't work shows a short note, never a crash.
 - **Check every step against this rule** before calling it done: "can a module change how this
   looks, and not only what is in it?" If not, say so in the report.
 

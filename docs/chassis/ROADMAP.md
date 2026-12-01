@@ -63,12 +63,12 @@ not only what is in it?" is yes (ENGINEERING.md, "The customisability rule").
 | 1 | **Home** | 6 (Home) | YouTube's Home feed is a module you can switch off; other modules fill Home | 15% |
 | 2 | **Search** | 5b + 6 (Search) | YouTube search is a module; filters, suggestions and load more for every module | 30% |
 | 3 | **Artist, album, playlist pages** | 5c + 6 (pages) | every page comes from a module | 45% |
-| 3b | **Designable pages** (owner, 2026-12-01) | 5c+ | song rows, cards, shelf layouts, page headers, Search and Library drawn with the player's own pieces from JSON; a default that looks like today. Rows 4–7 were already built when this was added, so 3b is next | — |
+| 3b | **Designable pages** (owner, 2026-12-01) | 5c+ | one design model, the player's: song rows, cards, shelf layouts, page headers, Search and Library built from the player's bricks, plus list templates. Done when a Spotify-like library page with 2,000 songs scrolls smoothly on a cheap phone. Rows 4–7 were already built when this was added, so 3b is next | — |
 | 4 | **Up next and radio** | 5d + 6 | what plays next comes from a module | 55% |
 | 5 | **Library and saving** | 6 (library, edits) | YouTube's library and likes are a module | 65% |
 | 6 | **Account** | 5e + 6 | **Done.** any module can sign in (Mochy's WebView way); YouTube's account name through its module | 70% |
 | 7 | **Pick a module per block** | 5f | **Done.** one screen: who fills each block | 80% |
-| 8 | **Neutral songs** (needs the owner's DB yes) | 7 | a module's song plays with no matching | 90% |
+| 8 | **Neutral songs** (no database change, owner 2026-12-01) | 7 | a module's song plays with no matching; ids `module:id` | 90% |
 | 9 | **YouTube removable, then Spotify** | 8, 9 | the full vision | 100% |
 
 ### The YouTube module
@@ -114,13 +114,35 @@ block asks only the modules left in. Pages and saving are not on it: an item alw
 saves in its own module. YouTube's own "Fill Home" and "Fill Search" settings are gone; this
 screen does that job for every module. YouTube songs' own up next stays with YouTube until row 9.
 
-### Step 7: neutral songs
+### Step 7: neutral songs (row 8)
 
-The song table and the player learn "which module, which ticket" next to the id. Old songs
-keep working (they are YouTube's). This is the one step that changes the **database schema**,
-which AGENTS.md says needs a clear reason and the owner's yes first. The reason: without it,
-the app can never stop thinking in YouTube ids. It gets its own plan and a migration test
-before any code.
+**Decided 2026-12-01 with the owner: no database schema change.**
+
+- YouTube songs keep their ids exactly as they are, so nothing in anyone's library moves.
+- Another module's song gets a prefixed id: `module:id` (for example `web.showcase:s3`). The
+  prefix says which module owns it; a YouTube id never has one.
+- What only the module needs about a song goes in that module's own storage, not the song table.
+- If matching ever needs to remember "this song is that song", it goes in a **new small table**,
+  never a change to `SongEntity`.
+- **Before any code:** list every place that treats a song id as a YouTube video id
+  (`watch?v=` links, share links, thumbnails built from the id, downloads, the cache, the
+  video player) and make each one ask "is this a YouTube id?" first.
+
+### The target for rows 7–9: slots with stacked providers
+
+Decided 2026-12-01 with the owner. The app has slots: **feed, search, song info, audio source,
+quality and hi-res, lyrics, library and likes, recommendations, look.** Each slot has a small
+fixed contract and several providers in an order the person picks, with a fallback and a time
+limit for each.
+
+- A **full** module (YouTube Music, later Spotify) fills every slot it offers when it is added,
+  so the app becomes that service.
+- A **small** module fills one slot (only lyrics, only a look).
+- A slot the person set themself is never taken over by a later install.
+- Row 7 ("Who fills each block") is the first step. Order per slot, and the full-module install
+  rule, come with rows 8 and 9.
+- Build for the big services (YouTube Music, Spotify, Apple Music) and local files first, but
+  never hard-code them: every contract stays neutral.
 
 ### Step 8: YouTube removable
 

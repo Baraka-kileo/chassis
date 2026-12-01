@@ -70,6 +70,27 @@ private data class NavItemState(
  * Going through here instead means a tab is always entered *as* a tab, so it never becomes a child
  * of whichever tab happened to be on screen when you left.
  */
+/**
+ * opens a screen a module asked for. a module never crashes the app: a route this app has no
+ * screen for (or one that fails to open) shows a short note instead.
+ */
+fun NavController.navigateModuleRoute(route: String, asTab: Boolean = false): Boolean {
+    val known = runCatching {
+        graph.hasDeepLink(
+            androidx.navigation.NavDeepLinkRequest.Builder
+                .fromUri(android.net.Uri.parse(androidx.navigation.NavDestination.createRoute(route)))
+                .build(),
+        )
+    }.getOrDefault(false)
+    val opened = known && runCatching { if (asTab) navigateToTab(route) else navigate(route) }
+        .onFailure { timber.log.Timber.w(it, "a module asked for a screen that didn't open: %s", route) }
+        .isSuccess
+    if (!opened) {
+        android.widget.Toast.makeText(context, com.mochyy.mochymusic.R.string.module_route_missing, android.widget.Toast.LENGTH_SHORT).show()
+    }
+    return opened
+}
+
 fun NavController.navigateToTab(route: String) {
     navigate(route) {
         popUpTo(graph.findStartDestination().id) {

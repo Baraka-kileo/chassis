@@ -23,6 +23,7 @@
     <string name="block_fillers_search">Search</string>
     <string name="block_fillers_library">Library</string>
     <string name="block_fillers_radio">Radio</string>
+    <string name="module_route_missing">This module tried to open a screen this app doesn\'t have</string>
     <string name="block_save">Save to your library</string>
     <string name="block_unsave">Remove from your library</string>
     <string name="block_follow">Follow</string>

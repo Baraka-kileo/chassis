@@ -186,6 +186,7 @@ import com.mochyy.mochymusic.playback.PlayerConnection
 import com.mochyy.mochymusic.playback.queues.YouTubeQueue
 import com.mochyy.mochymusic.ui.component.AppNavigationBar
 import com.mochyy.mochymusic.ui.component.navigateToTab
+import com.mochyy.mochymusic.ui.component.navigateModuleRoute
 import com.mochyy.mochymusic.ui.component.onTabTapped
 import com.mochyy.mochymusic.ui.component.LocalBottomSheetPageState
 import com.mochyy.mochymusic.ui.component.LocalMenuState
@@ -1193,7 +1194,7 @@ class MainActivity : ComponentActivity() {
                                                 currentPage = currentModulePage,
                                                 onOpenRoute = { route ->
                                                     if (playerBottomSheetState.isExpanded) playerBottomSheetState.collapseSoft()
-                                                    navController.navigateToTab(route)
+                                                    navController.navigateModuleRoute(route, asTab = true)
                                                 },
                                                 obscured = { playerBottomSheetState.progress > 0.001f },
                                                 modifier = barMotion,
