@@ -33,6 +33,7 @@ import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.blocks.HomeBlock
 import com.mochyy.mochymusic.blocks.LibraryBlock
+import com.mochyy.mochymusic.blocks.LibraryEditBlock
 import com.mochyy.mochymusic.blocks.PageBlock
 import com.mochyy.mochymusic.blocks.SearchBlock
 import com.mochyy.mochymusic.db.entities.Song
@@ -59,6 +60,7 @@ interface BlocksEntryPoint {
     fun pageBlock(): PageBlock
     fun searchBlock(): SearchBlock
     fun libraryBlock(): LibraryBlock
+    fun libraryEditBlock(): LibraryEditBlock
 }
 
 fun blocksOf(context: Context): BlocksEntryPoint =
@@ -130,6 +132,7 @@ fun BlockShelfView(
     lines: Int = 6,
     sidePadding: Dp = 20.dp,
 ) {
+    val menu = rememberItemMenu()
     Column(modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -156,8 +159,8 @@ fun BlockShelfView(
                     isActive = false,
                     isPlaying = false,
                     onClick = { onTap(item) },
-                    onLongClick = {},
-                    onMenuClick = { onTap(item) },
+                    onLongClick = { menu(item) },
+                    onMenuClick = { menu(item) },
                     coverShape = if (item.kind == ItemKind.ARTIST) CircleShape else TrackShape,
                 )
             }
@@ -174,7 +177,7 @@ fun BlockShelfView(
                         subtitle = item.subtitle,
                         thumbnailUrl = rememberCover(item),
                         circular = shelf.style == ShelfStyle.ROUND_ROW || item.kind == ItemKind.ARTIST,
-                        modifier = Modifier.combinedClickable(onClick = { onTap(item) }),
+                        modifier = Modifier.combinedClickable(onClick = { onTap(item) }, onLongClick = { menu(item) }),
                     )
                 }
             }

@@ -70,3 +70,17 @@ Add the script sample (link at the top). Turn the other samples off.
 - ⬜ Autoplay on, play a song from it to the end: the script's radio songs follow
 - ⬜ Turn on airplane mode, close and reopen the app: the shelves still show (the script was kept)
 - ⬜ The app stays smooth while the script answers (no freeze when Home opens)
+
+## 10. Saving and playlists (with the script sample)
+Remove and add the script sample again, so the new version loads (link at the top).
+- ⬜ Its module page lists "Saving"
+- ⬜ Long-press "Levitating" on Home → "Save to your library". Library → All shows "Liked in the script" with it
+- ⬜ Open "Everything": Levitating's heart is filled; tap another song's heart, it fills at once
+- ⬜ Long-press a song → "Add to a playlist" → "New playlist" → type "Road" → it says "Added to Road"
+- ⬜ Library shows "Playlists in the script" with Road; open it: the song is there
+- ⬜ Long-press another song → "Add to a playlist" → Road. Road now has 2 songs
+- ⬜ On Road, long-press a song → "Remove from this playlist": it goes
+- ⬜ On Road, ⋮ → "Rename playlist" → "Trip": the title changes
+- ⬜ On Road, ⋮ → "Delete playlist" asks first; yes takes you back and Trip is gone from Library
+- ⬜ On "Everything", ⋮ → "Save to your library": it shows under "Playlists in the script"
+- ⬜ Long-press "Levitating" → "Remove from your library": it leaves Library

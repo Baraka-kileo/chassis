@@ -48,6 +48,7 @@ import com.mochyy.mochymusic.module.ItemRef
 import com.mochyy.mochymusic.module.ShelfStyle
 import com.mochyy.mochymusic.playback.queues.ListQueue
 import com.mochyy.mochymusic.ui.component.HomeCoverCard
+import com.mochyy.mochymusic.ui.component.LocalMenuState
 import com.mochyy.mochymusic.ui.component.detail.PlaylistTrackRow
 import com.mochyy.mochymusic.ui.screens.playlist.GeneratedPlaylistPage
 import com.mochyy.mochymusic.ui.utils.backToMain
@@ -85,6 +86,12 @@ fun BlockPageScreen(
     }
     val page = ready.page
     val title = page.header.title
+    val edits = viewModel.edits
+    val marks by edits.marks.collectAsState()
+    val pageEdits = edits.edits(viewModel.ref)
+    // on the person's own playlist, a song's menu can take it out
+    val menu = rememberItemMenu(inPlaylist = viewModel.ref.takeIf { page.header.editable })
+    val menuState = LocalMenuState.current
 
     fun play(ref: ItemRef, queueName: String, shuffled: Boolean = false) {
         scope.launch {
@@ -135,6 +142,13 @@ fun BlockPageScreen(
         searchPlaceholder = stringResource(R.string.block_page_search, title),
         onBackClick = { navController.navigateUp() },
         onBackLongClick = { navController.backToMain() },
+        onMoreClick = if (pageEdits) {
+            {
+                menuState.show {
+                    ModulePageMenu(viewModel.ref, page.header, onDismiss = menuState::dismiss, onDeleted = { navController.navigateUp() })
+                }
+            }
+        } else null,
     ) {
         shelves.forEachIndexed { index, (shelf, items) ->
             if (shelves.size > 1 || shelf.title != title) {
@@ -156,8 +170,13 @@ fun BlockPageScreen(
                             isActive = false,
                             isPlaying = isPlaying,
                             onClick = { open(item) },
-                            onLongClick = {},
-                            onMenuClick = {},
+                            onLongClick = { menu(item) },
+                            onMenuClick = { menu(item) },
+                            // a heart on songs when their module can save them
+                            liked = if (item.kind == ItemKind.SONG && edits.edits(item.ref)) edits.isSaved(item, marks) else null,
+                            onLikeClick = {
+                                edits.scope.launch { edits.save(item.ref, item.kind, !edits.isSaved(item, edits.marks.value)) }
+                            },
                             coverShape = if (item.kind == ItemKind.ARTIST) CircleShape else com.mochyy.mochymusic.ui.component.detail.TrackShape,
                         )
                     }
@@ -175,7 +194,7 @@ fun BlockPageScreen(
                                 subtitle = item.subtitle,
                                 thumbnailUrl = rememberCover(item),
                                 circular = shelf.style == ShelfStyle.ROUND_ROW || item.kind == ItemKind.ARTIST,
-                                modifier = Modifier.combinedClickable(onClick = { open(item) }),
+                                modifier = Modifier.combinedClickable(onClick = { open(item) }, onLongClick = { menu(item) }),
                             )
                         }
                     }

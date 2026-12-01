@@ -217,7 +217,7 @@ class BridgeTest {
     @Test
     fun shelvesPagesAndSongsCrossTheBridgeWhole() = runBlocking {
         val (module, _) = open(FakeShelfModule::class.java.name)
-        assertEquals(setOf(ModuleFeature.Home, ModuleFeature.Pages, ModuleFeature.Play, ModuleFeature.Search, ModuleFeature.Library, ModuleFeature.Radio), module.adds)
+        assertEquals(setOf(ModuleFeature.Home, ModuleFeature.Pages, ModuleFeature.Play, ModuleFeature.Search, ModuleFeature.Library, ModuleFeature.Radio, ModuleFeature.LibraryEdits), module.adds)
 
         val home = module.home(com.mochyy.mochymusic.module.HomeRequest())
         val shelf = home.shelves.single()
@@ -255,6 +255,22 @@ class BridgeTest {
         assertEquals(listOf("Sabrina Carpenter"), radio.tracks.single().track.artists)
         assertEquals("more", radio.cursor)
         assertTrue(module.radio(com.mochyy.mochymusic.module.RadioRequest(tracks.single().track, cursor = "more")).tracks.isEmpty())
+
+        // library edits: save, playlists, add, remove, create, rename; delete isn't written, so it's a safe no
+        val mix = com.mochyy.mochymusic.module.ItemRef("shelves", "all-new")
+        assertEquals(null, module.page(mix, null)!!.header.saved?.takeIf { it })
+        assertTrue(module.save(mix, "playlist", true))
+        assertEquals(true, module.page(mix, null)!!.header.saved)
+        assertTrue(module.page(mix, null)!!.header.editable)
+        val mine = module.playlists().single()
+        assertEquals("Mine", mine.title)
+        assertEquals(true, mine.saved)
+        assertTrue(module.addToPlaylist(mine.ref, listOf(item.ref)))
+        assertTrue(module.removeFromPlaylist(mine.ref, listOf(item.ref)))
+        assertEquals(com.mochyy.mochymusic.module.ItemRef("shelves", "new-road"), module.createPlaylist("Road", listOf(item.ref)))
+        assertTrue(module.renamePlaylist(mine.ref, "Ours"))
+        assertEquals("Ours", module.playlists().single().title)
+        assertTrue(!module.deletePlaylist(mine.ref))
     }
 
     @Test

@@ -67,6 +67,14 @@ object BlockJson {
         return RadioResult(tracks(text, moduleId, art), cursor)
     }
 
+    /** a plain list of items, {"items": [...]}, for example the person's playlists; anything unreadable is none */
+    fun items(text: String, moduleId: String, art: (String?) -> String? = { it }): List<Item> {
+        val list = (Wire.parse(text) as? JsonObject)?.get("items") as? JsonArray ?: return emptyList()
+        return Wire.itemsOf(JsonArray(list.map { (it as? JsonObject)?.let(::withRef) ?: it }))
+            .filter { it.title.isNotBlank() }
+            .map { it.stamped(moduleId, art) }
+    }
+
     // ---- kind reading ----
 
     /** an item written as {"id": "s1", ...} gets its ref; shelves and pages are walked for their items */

@@ -10,6 +10,7 @@ import com.mochyy.mochymusic.module.ModuleFeature
 import com.mochyy.mochymusic.modules.ModuleRegistry
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -20,6 +21,7 @@ class LibraryBlock @Inject constructor(
     @ApplicationContext private val context: Context,
     private val registry: ModuleRegistry,
     private val layout: HomeLayout,
+    private val edits: LibraryEditBlock,
 ) {
     /** the modules that keep a library right now, in the person's module order */
     private fun keepers(): List<LibraryModule> =
@@ -27,10 +29,13 @@ class LibraryBlock @Inject constructor(
             .filter { it.active && it.adds(ModuleFeature.Library) }
             .mapNotNull { it.module as? LibraryModule }
 
-    /** changes when a module with a library is switched on or off, or its settings change (a sign-in, say) */
-    val changes: Flow<Any> = registry.entries
-        .map { entries -> entries.filter { it.active && it.adds(ModuleFeature.Library) }.map { it.id to it.values } }
-        .distinctUntilChanged()
+    /** changes when a module with a library is switched on or off, its settings change (a sign-in, say), or something was saved */
+    val changes: Flow<Any> = combine(
+        registry.entries
+            .map { entries -> entries.filter { it.active && it.adds(ModuleFeature.Library) }.map { it.id to it.values } }
+            .distinctUntilChanged(),
+        edits.version,
+    ) { modules, version -> modules to version }
 
     /** the last answer for everything, so Library draws it at once while it asks again */
     @Volatile var last: List<PlacedShelf> = emptyList()

@@ -34,6 +34,8 @@ data class Item @JvmOverloads constructor(
     val explicit: Boolean = false,
     /** true when a tap can start audio */
     val playable: Boolean = false,
+    /** true when the person saved it on the module's service, false when not, null when the module doesn't say */
+    val saved: Boolean? = null,
 )
 
 /** how a shelf is drawn; text so a new style never breaks an older app, which draws it as [ROW] */

@@ -438,6 +438,7 @@ internal object Wire {
         item.durationMs?.let { put("durationMs", it) }
         put("explicit", item.explicit)
         put("playable", item.playable)
+        item.saved?.let { put("saved", it) }
     }
 
     fun itemFrom(o: JsonObject) = Item(
@@ -449,11 +450,16 @@ internal object Wire {
         durationMs = o.long("durationMs"),
         explicit = o.bool("explicit"),
         playable = o.bool("playable"),
+        saved = (o["saved"] as? JsonPrimitive)?.booleanOrNull,
     )
 
-    private fun itemList(items: List<Item>) = JsonArray(items.map(::itemToJson))
+    fun itemList(items: List<Item>) = JsonArray(items.map(::itemToJson))
 
-    private fun itemsOf(element: JsonElement?) = element.objects().map(::itemFrom)
+    fun itemsOf(element: JsonElement?) = element.objects().map(::itemFrom)
+
+    fun refsToJson(refs: List<ItemRef>) = JsonArray(refs.map(::refToJson))
+
+    fun refsFrom(element: JsonElement?) = element.objects().map(::refFrom)
 
     fun shelfToJson(shelf: Shelf) = buildJsonObject {
         put("id", shelf.id)
@@ -538,6 +544,8 @@ internal object Wire {
             put("kind", page.header.kind)
             put("description", page.header.description)
             put("playable", page.header.playable)
+            page.header.saved?.let { put("saved", it) }
+            put("editable", page.header.editable)
         })
         put("shelves", shelfList(page.shelves))
         put("cursor", page.cursor)
@@ -553,6 +561,8 @@ internal object Wire {
             kind = h.text("kind") ?: ItemKind.PLAYLIST,
             description = h.text("description"),
             playable = h.bool("playable"),
+            saved = (h["saved"] as? JsonPrimitive)?.booleanOrNull,
+            editable = h.bool("editable"),
         )
         return PageResult(header, shelvesOf(o["shelves"]), o.text("cursor"))
     }
@@ -579,7 +589,7 @@ internal object Wire {
 
     private fun JsonObject.long(key: String): Long? = (this[key] as? JsonPrimitive)?.longOrNull
 
-    private fun JsonObject.bool(key: String): Boolean = (this[key] as? JsonPrimitive)?.booleanOrNull == true
+    fun JsonObject.bool(key: String): Boolean = (this[key] as? JsonPrimitive)?.booleanOrNull == true
 
     private fun JsonObject.strings(key: String): List<String> = (this[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
 

@@ -42,7 +42,7 @@ internal class CodeSkinModule private constructor(
     files: File?,
     nativeDir: File?,
 ) : SourceModule, LyricsModule, LookModule, MetadataModule, ModuleArt, ModuleFields, SkinSource, FieldRanges, AudioModule, AutoCloseable,
-    com.mochyy.mochymusic.module.HomeModule, com.mochyy.mochymusic.module.PageModule, com.mochyy.mochymusic.module.PlayModule, com.mochyy.mochymusic.module.SearchModule, com.mochyy.mochymusic.module.LibraryModule, com.mochyy.mochymusic.module.RadioModule {
+    com.mochyy.mochymusic.module.HomeModule, com.mochyy.mochymusic.module.PageModule, com.mochyy.mochymusic.module.PlayModule, com.mochyy.mochymusic.module.SearchModule, com.mochyy.mochymusic.module.LibraryModule, com.mochyy.mochymusic.module.RadioModule, com.mochyy.mochymusic.module.LibraryEditModule {
 
     override val info: ModuleInfo get() = inner.info
 
@@ -111,6 +111,13 @@ internal class CodeSkinModule private constructor(
     override suspend fun search(request: com.mochyy.mochymusic.module.SearchRequest) = inner.search(request)
     override suspend fun library(request: com.mochyy.mochymusic.module.LibraryRequest) = inner.library(request)
     override suspend fun radio(request: com.mochyy.mochymusic.module.RadioRequest) = inner.radio(request)
+    override suspend fun save(ref: com.mochyy.mochymusic.module.ItemRef, kind: String, saved: Boolean) = inner.save(ref, kind, saved)
+    override suspend fun playlists() = inner.playlists()
+    override suspend fun addToPlaylist(playlist: com.mochyy.mochymusic.module.ItemRef, songs: List<com.mochyy.mochymusic.module.ItemRef>) = inner.addToPlaylist(playlist, songs)
+    override suspend fun removeFromPlaylist(playlist: com.mochyy.mochymusic.module.ItemRef, songs: List<com.mochyy.mochymusic.module.ItemRef>) = inner.removeFromPlaylist(playlist, songs)
+    override suspend fun createPlaylist(title: String, songs: List<com.mochyy.mochymusic.module.ItemRef>) = inner.createPlaylist(title, songs)
+    override suspend fun renamePlaylist(playlist: com.mochyy.mochymusic.module.ItemRef, title: String) = inner.renamePlaylist(playlist, title)
+    override suspend fun deletePlaylist(playlist: com.mochyy.mochymusic.module.ItemRef) = inner.deletePlaylist(playlist)
 
     override suspend fun page(ref: com.mochyy.mochymusic.module.ItemRef, cursor: String?) = inner.page(ref, cursor)
 

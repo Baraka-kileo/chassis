@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
 import com.mochyy.mochymusic.blocks.HomeBlock
+import com.mochyy.mochymusic.blocks.LibraryEditBlock
 import com.mochyy.mochymusic.blocks.PageBlock
 import com.mochyy.mochymusic.blocks.PlacedShelf
 import com.mochyy.mochymusic.blocks.ShelfLook
@@ -16,6 +17,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -23,6 +25,7 @@ import javax.inject.Inject
 class BlockPageViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val pages: PageBlock,
+    val edits: LibraryEditBlock,
 ) : ViewModel() {
     val ref = ItemRef(
         savedStateHandle.get<String>("moduleId").orEmpty(),
@@ -40,6 +43,8 @@ class BlockPageViewModel @Inject constructor(
 
     init {
         load()
+        // after a save or a playlist change, the page asks its module again (quietly, no spinner)
+        viewModelScope.launch { edits.version.drop(1).collect { reload() } }
     }
 
     fun load() {
@@ -47,6 +52,10 @@ class BlockPageViewModel @Inject constructor(
         viewModelScope.launch {
             _state.value = pages.page(ref)?.let { State.Ready(it) } ?: State.Unavailable
         }
+    }
+
+    private suspend fun reload() {
+        pages.page(ref)?.let { _state.value = State.Ready(it) }
     }
 
     fun opens(ref: ItemRef) = pages.opens(ref)

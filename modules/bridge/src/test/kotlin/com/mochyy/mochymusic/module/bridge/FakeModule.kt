@@ -142,9 +142,9 @@ class FakeRichModule : MetadataModule, ModuleFields, ModuleArt, ItemListModule {
 
 
 // a module that fills Home, opens its own pages and plays its own tickets, all through the bridge
-class FakeShelfModule : com.mochyy.mochymusic.module.HomeModule, com.mochyy.mochymusic.module.PageModule, com.mochyy.mochymusic.module.PlayModule, com.mochyy.mochymusic.module.SearchModule, com.mochyy.mochymusic.module.LibraryModule, com.mochyy.mochymusic.module.RadioModule {
+class FakeShelfModule : com.mochyy.mochymusic.module.HomeModule, com.mochyy.mochymusic.module.PageModule, com.mochyy.mochymusic.module.PlayModule, com.mochyy.mochymusic.module.SearchModule, com.mochyy.mochymusic.module.LibraryModule, com.mochyy.mochymusic.module.RadioModule, com.mochyy.mochymusic.module.LibraryEditModule {
     override val info = ModuleInfo("shelves", "Shelves", "1.0", "Fills Home")
-    override val adds = setOf(ModuleFeature.Home, ModuleFeature.Pages, ModuleFeature.Play, ModuleFeature.Search, ModuleFeature.Library, ModuleFeature.Radio)
+    override val adds = setOf(ModuleFeature.Home, ModuleFeature.Pages, ModuleFeature.Play, ModuleFeature.Search, ModuleFeature.Library, ModuleFeature.Radio, ModuleFeature.LibraryEdits)
     override fun attach(host: ModuleHost) = Unit
 
     private val song = com.mochyy.mochymusic.module.Item(
@@ -184,10 +184,36 @@ class FakeShelfModule : com.mochyy.mochymusic.module.HomeModule, com.mochyy.moch
     override suspend fun page(ref: com.mochyy.mochymusic.module.ItemRef, cursor: String?) =
         if (ref.id != "all-new") null
         else com.mochyy.mochymusic.module.PageResult(
-            com.mochyy.mochymusic.module.PageHeader("New for you", kind = "playlist", playable = true),
+            com.mochyy.mochymusic.module.PageHeader("New for you", kind = "playlist", playable = true, saved = saved.contains("all-new"), editable = true),
             listOf(com.mochyy.mochymusic.module.Shelf("songs", "Songs", listOf(song), "list")),
         )
 
     override suspend fun tracks(ref: com.mochyy.mochymusic.module.ItemRef) =
         listOf(com.mochyy.mochymusic.module.PlayableTrack(song, TrackQuery("Espresso", listOf("Sabrina Carpenter"), durationMs = 175_000)))
+
+    // what the person saved, and their one playlist, kept in memory
+    val saved = mutableSetOf<String>()
+    val inPlaylist = mutableListOf<String>()
+    var playlistName = "Mine"
+
+    override suspend fun save(ref: com.mochyy.mochymusic.module.ItemRef, kind: String, saved: Boolean): Boolean {
+        if (saved) this.saved += ref.id else this.saved -= ref.id
+        return true
+    }
+
+    override suspend fun playlists() = listOf(song.copy(ref = com.mochyy.mochymusic.module.ItemRef("shelves", "mine"), kind = "playlist", title = playlistName, saved = true))
+
+    override suspend fun addToPlaylist(playlist: com.mochyy.mochymusic.module.ItemRef, songs: List<com.mochyy.mochymusic.module.ItemRef>) =
+        (playlist.id == "mine").also { if (it) inPlaylist += songs.map { s -> s.id } }
+
+    override suspend fun removeFromPlaylist(playlist: com.mochyy.mochymusic.module.ItemRef, songs: List<com.mochyy.mochymusic.module.ItemRef>) =
+        inPlaylist.removeAll(songs.map { it.id })
+
+    override suspend fun createPlaylist(title: String, songs: List<com.mochyy.mochymusic.module.ItemRef>) =
+        com.mochyy.mochymusic.module.ItemRef("shelves", "new-" + title.lowercase())
+
+    override suspend fun renamePlaylist(playlist: com.mochyy.mochymusic.module.ItemRef, title: String): Boolean {
+        playlistName = title
+        return true
+    }
 }

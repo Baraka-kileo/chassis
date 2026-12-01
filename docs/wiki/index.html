@@ -1002,7 +1002,7 @@ export default {
     ] }
   ]
 }</code></pre>
-<p>a static file works when the list is the same for everyone. a library that belongs to one person needs their account, so it needs a server (or, later, a script on the phone).</p>
+<p>a static file works when the list is the same for everyone. a library that belongs to one person needs their account, so it needs a server or a <a href="#modules-script">script on the phone</a>.</p>
 
 <h2>Parameters</h2>
 <div class="table"><table>
@@ -1023,7 +1023,79 @@ export default {
 <h2>What works today</h2>
 <ul>
   <li>servers, plain files, zips with code and module apps (<code>LibraryModule</code>).</li>
-  <li>not yet: saving and unsaving from the app (the heart button), and the Songs / Albums / Playlists tabs asking by <code>kind</code>.</li>
+  <li>saving, unsaving and playlists from the app: see <a href="#modules-saving">saving and playlists</a>.</li>
+  <li>not yet: the Songs / Albums / Playlists tabs asking by <code>kind</code>.</li>
+</ul>
+</article>
+
+<article class="page" id="modules-saving" data-group="Modules" data-title="Saving &amp; playlists">
+<h1>Saving &amp; playlists</h1>
+<p class="sub">let people save things and change their playlists on your service</p>
+<p>a module that keeps a <a href="#modules-library">library</a> can also let the person change it from the app: save a song, an album or a playlist, follow an artist, make a playlist, add songs to it, take them out, rename it, delete it. the change happens on your service, so it's there in your service's own app too.</p>
+
+<h2>Where you see it</h2>
+<ul>
+  <li><b>long-press</b> any of your module's songs, albums, playlists or artists (Home, Search, Library, pages): <b>Save to your library</b> (or <b>Follow</b> for an artist), and for a song <b>Add to a playlist</b>.</li>
+  <li>a <b>heart</b> next to each song on your pages. it fills at once, and goes back if your service says no.</li>
+  <li>a page's <b>⋮</b> button: save the page, or, on the person's own playlist, <b>Rename</b> and <b>Delete</b>. there a song's menu also has <b>Remove from this playlist</b>.</li>
+</ul>
+
+<h2>How it works</h2>
+<div class="flow"><div>the person taps Save</div><i>→</i><div>the heart fills at once</div><i>→</i><div>the app calls <code>edit</code><small>action "save"</small></div><i>→</i><div>you answer <code>{"ok": true}</code></div><i>→</i><div>Library and the page ask you again</div></div>
+
+<h2>Files</h2>
+<pre><code>my-module/
+  manifest.json   "resources": [... "library", "edits"]
+  main.js         function edit(request) { ... }   (a script), or
+                  POST edit                         (a server)</code></pre>
+<p>both get the same JSON. a static file can't save anything, so this needs a <a href="#modules-script">script</a> or a server.</p>
+
+<h2>The smallest module</h2>
+<p>this script keeps saved songs in <code>storage</code>, on the phone. a real one would call its service with <code>fetch</code>.</p>
+<pre><code class="js">function edit(request) {
+  const saved = JSON.parse(storage.get("saved") || "[]");
+  if (request.action === "save") storage.set("saved", JSON.stringify(saved.concat(request.id)));
+  else if (request.action === "unsave") storage.set("saved", JSON.stringify(saved.filter((id) => id !== request.id)));
+  else return { ok: false };
+  return { ok: true };
+}</code></pre>
+<p>tell the app what's saved with <code>"saved": true</code> on each item (and on a page's header), so hearts start filled:</p>
+<pre><code class="json">{ "id": "s1", "kind": "song", "title": "Blinding Lights", "subtitle": "The Weeknd", "playable": true, "saved": true }</code></pre>
+<div class="note">the full example, with playlists, is <code>docs/modules/sample-script</code> in the chassis repository. try it with <code>https://raw.githubusercontent.com/Baraka-kileo/chassis/proof/home-block/docs/modules/sample-script/manifest.json</code></div>
+
+<h2>The actions</h2>
+<p><code>request.action</code> says what to do. answer <code>{"ok": true}</code> when it worked, anything else when it didn't.</p>
+<div class="table"><table>
+<tr><th>action</th><th>request has</th><th>answer</th></tr>
+<tr><td><code>save</code>, <code>unsave</code></td><td><code>id</code> (your ticket), <code>kind</code></td><td><code>{"ok": true}</code></td></tr>
+<tr><td><code>playlists</code></td><td>nothing</td><td><code>{"items": [...]}</code>: the person's own playlists, as items</td></tr>
+<tr><td><code>create</code></td><td><code>title</code>, <code>ids</code> (songs to put in, can be empty)</td><td><code>{"ok": true, "id": "the new playlist's ticket"}</code></td></tr>
+<tr><td><code>add</code>, <code>remove</code></td><td><code>playlist</code> (its ticket), <code>ids</code></td><td><code>{"ok": true}</code></td></tr>
+<tr><td><code>rename</code></td><td><code>playlist</code>, <code>title</code></td><td><code>{"ok": true}</code></td></tr>
+<tr><td><code>delete</code></td><td><code>playlist</code></td><td><code>{"ok": true}</code></td></tr>
+</table></div>
+<p>write only the actions your service has: the others answer <code>{"ok": false}</code> and the app says it didn't work.</p>
+
+<h2>Fields</h2>
+<div class="table"><table>
+<tr><th>field</th><th>where</th><th>what it is</th><th>default</th></tr>
+<tr><td><code>saved</code></td><td>an item, a page's header</td><td>the person saved it (fills the heart)</td><td>not saved</td></tr>
+<tr><td><code>editable</code></td><td>a page's header</td><td>it's the person's own playlist: songs can come out, it can be renamed and deleted</td><td><code>false</code></td></tr>
+</table></div>
+
+<h2>Rules the app checks</h2>
+<div class="table"><table>
+<tr><th>rule</th><th>what happens</th></tr>
+<tr><td>answer within 15 seconds</td><td>it counts as not done; the heart goes back</td></tr>
+<tr><td>only your own tickets</td><td>the app never sends you another module's songs or playlists</td></tr>
+<tr><td>a playlist name</td><td>trimmed, never empty, at most 150 characters</td></tr>
+<tr><td>delete</td><td>the app asks the person first</td></tr>
+</table></div>
+
+<h2>What works today</h2>
+<ul>
+  <li>scripts, servers, zips with code and module apps (<code>LibraryEditModule</code>).</li>
+  <li>not yet: the heart in the player for the song that's playing, and saving many songs at once.</li>
 </ul>
 </article>
 
@@ -1183,6 +1255,7 @@ function tracks(request) {
 <tr><td><code>radio(request)</code></td><td><code>title</code>, <code>artist</code>, <code>album</code>, <code>isrc</code>, <code>duration</code>, <code>id</code>, <code>cursor</code></td><td>tracks and a cursor (<a href="#modules-radio">Radio</a>)</td></tr>
 <tr><td><code>page(request)</code></td><td><code>id</code> (the ticket), <code>cursor</code></td><td>a page, or <code>null</code> (<a href="#modules-pages-play">Pages</a>)</td></tr>
 <tr><td><code>tracks(request)</code></td><td><code>id</code> (the ticket)</td><td>a list of songs (<a href="#modules-pages-play">Play</a>)</td></tr>
+<tr><td><code>edit(request)</code></td><td><code>action</code>, and what that action needs</td><td><code>{"ok": true}</code> (<a href="#modules-saving">Saving &amp; playlists</a>)</td></tr>
 </table></div>
 
 <h2>What your script can use</h2>
@@ -1223,7 +1296,7 @@ with plain JSON, served from a web address, or answered on the phone by a small 
 
 FILES (a folder; the app adds it from the link to manifest.json)
   manifest.json   {"id","name","version","description","author","icon",
-                   "resources": any of ["home","find","library","radio","page","tracks"],
+                   "resources": any of ["home","find","library","radio","page","tracks","edits"],
                    "settings": optional list}
   home            GET -> {"shelves":[Shelf]}                 shelves for Home
   find?q=…        GET -> {"shelves":[Shelf]}                 search results (needs a server)
@@ -1232,11 +1305,15 @@ FILES (a folder; the app adds it from the link to manifest.json)
   library?kind=   GET -> {"shelves":[Shelf]}                 what the person saved
   radio?title=&amp;artist=  GET -> {"tracks":[Track],"cursor"}  more songs like a seed (needs a server
                                                          to follow the seed; a static file is a fixed list)
+  edit            POST JSON {"action", ...} -> {"ok": true}       saving and playlists (needs a
+                  server or a script). Actions: save/unsave {id, kind}; playlists -> {"items":[Item]};
+                  create {title, ids} -> {"ok":true,"id"}; add/remove {playlist, ids};
+                  rename {playlist, title}; delete {playlist}
 Static files have no ".json" ending. A server gets every setting as a query parameter.
 
 NO SERVER? A SCRIPT: add "script": "main.js" to the manifest and write main.js with one
 function per resource: home(request), find(request), library(request), radio(request),
-page(request), tracks(request). Each returns the same JSON as above (it can be async).
+page(request), tracks(request), edit(request) for "edits". Each returns the same JSON as above (it can be async).
 request holds the query parameters above as text (find gets q; page and tracks get id).
 The script can use: await fetch(url, {method, headers, body}) -> {status, ok, headers,
 text(), json()}; storage.get(key) / storage.set(key, value); settings.&lt;key&gt;; console.log.
@@ -1245,8 +1322,9 @@ Nothing else (no files, no require). Each call starts fresh and stops after 20 s
 SHAPES
   Shelf  {"id" (never changes), "title", "items":[Item], "style", "subtitle", "more": a ticket id}
   Item   {"id" (the ticket), "title", "kind": song|album|artist|playlist, "subtitle",
-          "art" (https only), "durationMs", "explicit", "playable"}
-  Header {"title", "subtitle", "kind", "description", "art", "playable"}
+          "art" (https only), "durationMs", "explicit", "playable", "saved" (fills the heart)}
+  Header {"title", "subtitle", "kind", "description", "art", "playable", "saved",
+          "editable" (the person's own playlist)}
   Track  {"title", "artist" (commas) or "artists" [..], "duration" (seconds) or "durationMs",
           "album", "isrc", "id"}
   Styles: row, round-row, list-grid, chart, list. Unknown styles draw as row.

@@ -1207,8 +1207,10 @@ fun HomeScreen(
             else -> viewModel.legacyRoute(item.ref)?.let { navController.navigate(it) } ?: openTicket(item)
         }
     }
+    // a built-in module's old song keeps its song menu; a module's own item gets the save menu
+    val itemMenu = com.mochyy.mochymusic.ui.blocks.rememberItemMenu()
     val holdBlockItem: (Item) -> Unit = { item ->
-        (viewModel.legacyItem(item.ref) as? Song)?.let(showSongMenu)
+        (viewModel.legacyItem(item.ref) as? Song)?.let(showSongMenu) ?: itemMenu(item)
     }
     val isBlockItemPlaying: (Item) -> Boolean = { item ->
         (viewModel.legacyItem(item.ref) as? Song)?.id?.let { it == mediaMetadataState.value?.id } == true

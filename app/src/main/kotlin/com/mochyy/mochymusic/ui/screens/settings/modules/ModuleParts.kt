@@ -154,6 +154,7 @@ internal fun featureIcon(feature: ModuleFeature): Int = when (feature) {
     ModuleFeature.Search -> R.drawable.manage_search
     ModuleFeature.Library -> R.drawable.library
     ModuleFeature.Radio -> R.drawable.radio
+    ModuleFeature.LibraryEdits -> R.drawable.library_add
 }
 
 internal fun featureLabel(feature: ModuleFeature): Int = when (feature) {
@@ -168,6 +169,7 @@ internal fun featureLabel(feature: ModuleFeature): Int = when (feature) {
     ModuleFeature.Search -> R.string.module_adds_search
     ModuleFeature.Library -> R.string.module_adds_library
     ModuleFeature.Radio -> R.string.module_adds_radio
+    ModuleFeature.LibraryEdits -> R.string.module_adds_saving
 }
 
 /** "Songs · Lyrics", what a module adds in a few words */

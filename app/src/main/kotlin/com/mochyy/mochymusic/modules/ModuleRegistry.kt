@@ -455,6 +455,7 @@ class ModuleRegistry @Inject constructor(
             if (manifest.hasFind) add(ModuleFeature.Search)
             if (manifest.hasLibrary) add(ModuleFeature.Library)
             if (manifest.hasRadio) add(ModuleFeature.Radio)
+            if (manifest.hasEdits) add(ModuleFeature.LibraryEdits)
             if (manifest.hasPages) add(ModuleFeature.Pages)
             if (manifest.hasTracks) add(ModuleFeature.Play)
         }

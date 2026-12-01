@@ -15,6 +15,10 @@ data class PageHeader @JvmOverloads constructor(
     val description: String? = null,
     /** true when the whole page can be played, which shows a play button */
     val playable: Boolean = false,
+    /** true when the person saved this album, playlist or artist; null when the module doesn't say */
+    val saved: Boolean? = null,
+    /** true when it's the person's own playlist: songs can be taken out, and it can be renamed or deleted */
+    val editable: Boolean = false,
 )
 
 /** a module's answer for one page */

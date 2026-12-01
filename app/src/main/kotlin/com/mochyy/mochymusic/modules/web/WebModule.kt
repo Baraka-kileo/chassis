@@ -16,6 +16,8 @@ import com.mochyy.mochymusic.module.PageModule
 import com.mochyy.mochymusic.module.PageResult
 import com.mochyy.mochymusic.module.SearchModule
 import com.mochyy.mochymusic.module.LibraryModule
+import com.mochyy.mochymusic.module.LibraryEditModule
+import com.mochyy.mochymusic.module.Item
 import com.mochyy.mochymusic.module.LibraryRequest
 import com.mochyy.mochymusic.module.RadioModule
 import com.mochyy.mochymusic.module.RadioRequest
@@ -58,6 +60,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -75,7 +78,7 @@ internal class WebModule(
     // the pictures and fonts a zip brought, when it came as one
     files: File? = null,
 ) : SourceModule, LyricsModule, LookModule, MetadataModule, ModuleArt, ModuleFields, SkinSource, FieldRanges,
-    HomeModule, PageModule, PlayModule, SearchModule, LibraryModule, RadioModule {
+    HomeModule, PageModule, PlayModule, SearchModule, LibraryModule, RadioModule, LibraryEditModule {
 
     private val siteName = runCatching { URI(base).host }.getOrNull().orEmpty()
 
@@ -106,6 +109,7 @@ internal class WebModule(
         if (manifest.hasFind) add(ModuleFeature.Search)
         if (manifest.hasLibrary) add(ModuleFeature.Library)
         if (manifest.hasRadio) add(ModuleFeature.Radio)
+        if (manifest.hasEdits) add(ModuleFeature.LibraryEdits)
         if (manifest.hasPages) add(ModuleFeature.Pages)
         if (manifest.hasTracks) add(ModuleFeature.Play)
         if (manifest.look.isNotEmpty() || skin != null || manifest.settings.any { it.changesLook }) add(ModuleFeature.Look)
@@ -458,6 +462,58 @@ internal class WebModule(
         if (ModuleFeature.Play !in adds) return emptyList()
         val text = answer("tracks", "tracks/${enc(ref.id)}", listOf("id" to ref.id), inPath = "id") ?: return emptyList()
         return BlockJson.tracks(text, info.id, ::safeArt)
+    }
+
+    // ---- library edits: one call, "edit", with an action ----------------------------------------------
+    // a script's edit(request), or POST <base>/edit with the same JSON. the answer is {"ok": true},
+    // {"ok": true, "id": "<new playlist>"} for create, and {"items": [...]} for playlists. only this
+    // module's own tickets are ever sent to it
+
+    override suspend fun save(ref: ItemRef, kind: String, saved: Boolean): Boolean =
+        own(ref) && ok(edit(if (saved) "save" else "unsave", "id" to JsonPrimitive(ref.id), "kind" to JsonPrimitive(kind)))
+
+    override suspend fun playlists(): List<Item> {
+        if (ModuleFeature.LibraryEdits !in adds) return emptyList()
+        val text = editText("playlists") ?: return emptyList()
+        return BlockJson.items(text, info.id, ::safeArt)
+    }
+
+    override suspend fun addToPlaylist(playlist: ItemRef, songs: List<ItemRef>): Boolean =
+        own(playlist) && ok(edit("add", "playlist" to JsonPrimitive(playlist.id), "ids" to ids(songs)))
+
+    override suspend fun removeFromPlaylist(playlist: ItemRef, songs: List<ItemRef>): Boolean =
+        own(playlist) && ok(edit("remove", "playlist" to JsonPrimitive(playlist.id), "ids" to ids(songs)))
+
+    override suspend fun createPlaylist(title: String, songs: List<ItemRef>): ItemRef? {
+        val answer = edit("create", "title" to JsonPrimitive(title), "ids" to ids(songs))?.takeIf(::ok) ?: return null
+        return answer.string("id")?.takeIf { it.isNotBlank() }?.let { ItemRef(info.id, it) }
+    }
+
+    override suspend fun renamePlaylist(playlist: ItemRef, title: String): Boolean =
+        own(playlist) && ok(edit("rename", "playlist" to JsonPrimitive(playlist.id), "title" to JsonPrimitive(title)))
+
+    override suspend fun deletePlaylist(playlist: ItemRef): Boolean =
+        own(playlist) && ok(edit("delete", "playlist" to JsonPrimitive(playlist.id)))
+
+    private fun own(ref: ItemRef) = ModuleFeature.LibraryEdits in adds && ref.moduleId == info.id
+
+    private fun ids(refs: List<ItemRef>) = JsonArray(refs.filter { it.moduleId == info.id }.map { JsonPrimitive(it.id) })
+
+    private fun ok(answer: JsonObject?) = (answer?.get("ok") as? JsonPrimitive)?.booleanOrNull == true
+
+    private suspend fun edit(action: String, vararg fields: Pair<String, JsonElement>): JsonObject? =
+        editText(action, *fields)?.let { text -> runCatching { json.parseToJsonElement(text) as? JsonObject }.getOrNull() }
+
+    private suspend fun editText(action: String, vararg fields: Pair<String, JsonElement>): String? {
+        val request = JsonObject(mapOf("action" to JsonPrimitive(action)) + fields)
+        if (manifest.scriptPath != null) return script()?.call("edit", request)
+        return withContext(Dispatchers.IO) {
+            val query = settings.current().mapNotNull { (key, value) -> value.takeIf { it.isNotEmpty() }?.let { "${enc(key)}=${enc(it)}" } }.joinToString("&")
+            val url = "$base/edit" + if (query.isEmpty()) "" else "?$query"
+            val body = request.toString().encodeToByteArray()
+            runCatching { host.http(HttpRequest(url, method = "POST", headers = headers, body = body, contentType = "application/json")) }
+                .getOrNull()?.takeIf { it.ok }?.text
+        }
     }
 
     // one call's answer as JSON text, null when there's none. a script gets [params] as one object

@@ -22,6 +22,8 @@ import com.mochyy.mochymusic.module.SearchModule
 import com.mochyy.mochymusic.module.HomeRequest
 import com.mochyy.mochymusic.module.SearchRequest
 import com.mochyy.mochymusic.module.LibraryModule
+import com.mochyy.mochymusic.module.LibraryEditModule
+import com.mochyy.mochymusic.module.Item
 import com.mochyy.mochymusic.module.LibraryRequest
 import com.mochyy.mochymusic.module.RadioModule
 import com.mochyy.mochymusic.module.RadioRequest
@@ -61,7 +63,7 @@ import kotlin.io.encoding.Base64
 
 // songs, lyrics, song facts, a look, pictures and settings are always here and only asked for when the module has them; servers and items need a subclass, since the page checks for those by type
 open class BridgedModule private constructor(private val bridge: ModuleBridge, about: Wire.About) :
-    SourceModule, LyricsModule, LookModule, MetadataModule, ModuleArt, ModuleFields, HomeModule, PageModule, PlayModule, SearchModule, LibraryModule, RadioModule {
+    SourceModule, LyricsModule, LookModule, MetadataModule, ModuleArt, ModuleFields, HomeModule, PageModule, PlayModule, SearchModule, LibraryModule, RadioModule, LibraryEditModule {
 
     override val info = about.info
     override val adds = about.adds
@@ -112,6 +114,33 @@ open class BridgedModule private constructor(private val bridge: ModuleBridge, a
 
     override suspend fun radio(request: RadioRequest): RadioResult =
         Wire.radioResultFrom(call("radio", buildJsonObject { put("request", Wire.radioRequestToJson(request)) }))
+
+    override suspend fun save(ref: ItemRef, kind: String, saved: Boolean): Boolean = yes(
+        call("save", buildJsonObject {
+            put("ref", Wire.refToJson(ref))
+            put("kind", kind)
+            put("saved", saved)
+        }),
+    )
+
+    override suspend fun playlists(): List<Item> = Wire.itemsOf(call("myPlaylists"))
+
+    override suspend fun addToPlaylist(playlist: ItemRef, songs: List<ItemRef>): Boolean =
+        yes(call("addToPlaylist", buildJsonObject { put("playlist", Wire.refToJson(playlist)); put("songs", Wire.refsToJson(songs)) }))
+
+    override suspend fun removeFromPlaylist(playlist: ItemRef, songs: List<ItemRef>): Boolean =
+        yes(call("removeFromPlaylist", buildJsonObject { put("playlist", Wire.refToJson(playlist)); put("songs", Wire.refsToJson(songs)) }))
+
+    override suspend fun createPlaylist(title: String, songs: List<ItemRef>): ItemRef? =
+        (call("createPlaylist", buildJsonObject { put("title", title); put("songs", Wire.refsToJson(songs)) }) as? JsonObject)?.let(Wire::refFrom)
+
+    override suspend fun renamePlaylist(playlist: ItemRef, title: String): Boolean =
+        yes(call("renamePlaylist", buildJsonObject { put("playlist", Wire.refToJson(playlist)); put("title", title) }))
+
+    override suspend fun deletePlaylist(playlist: ItemRef): Boolean =
+        yes(call("deletePlaylist", buildJsonObject { put("playlist", Wire.refToJson(playlist)) }))
+
+    private fun yes(answer: JsonElement) = (answer as? JsonPrimitive)?.contentOrNull == "true"
 
     override suspend fun search(request: SearchRequest): HomeResult =
         Wire.homeResultFrom(call("searchShelves", buildJsonObject { put("request", Wire.searchRequestToJson(request)) }))

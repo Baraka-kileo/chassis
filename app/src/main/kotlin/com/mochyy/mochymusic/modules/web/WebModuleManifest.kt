@@ -190,6 +190,9 @@ internal data class WebModuleManifest(
     /** answers GET /tracks/{id} with the songs a ticket plays */
     val hasTracks: Boolean get() = "tracks" in resourceNames
 
+    /** answers POST /edit (or a script's edit()) to save things and change the person's playlists */
+    val hasEdits: Boolean get() = "edits" in resourceNames
+
     /** the script's path, only a plain relative .js path (no "..", no address) */
     val scriptPath: String?
         get() = script?.trim()?.trimStart('/')?.takeIf { path ->

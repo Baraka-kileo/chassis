@@ -16,9 +16,8 @@ Status: **built** on branch `proof/home-block`. Optional jobs, so the module api
 **Why shelves again.** A library is lists of saved things, the same as Home. One shape, one
 view, one set of styles. `kind` lets a tab ask for one kind later without a new shape.
 
-**Not yet:** saving and unsaving (the heart). That's a write, so it becomes its own optional
-job (`LibraryEdits`), with the person's player buttons wired to it. The Songs / Albums /
-Playlists tabs asking by `kind`.
+**Saving and playlists** are their own job: [LIBRARY-EDITS.md](LIBRARY-EDITS.md).
+**Not yet:** the Songs / Albums / Playlists tabs asking by `kind`.
 
 ## Radio
 

@@ -70,7 +70,7 @@ script modules, a bridge test, a sample, and a wiki page.
 
 | | Job | What it adds | Why |
 |---|---|---|---|
-| 5a | **Library edits** | save and unsave, like, create a playlist, add, remove, rename, delete | the heart and "add to playlist" work for any module |
+| 5a | **Library edits** (**done**, [contract](contract/LIBRARY-EDITS.md)) | save and unsave, like, create a playlist, add, remove, rename, delete | the heart and "add to playlist" work for any module |
 | 5b | **Load more and filters** | the next part of a long list; search filters (songs, albums…); suggestions while typing | a 300-song playlist shows all of it; search feels complete |
 | 5c | **Full pages** | artist pages (top songs, albums, follow), album pages (year, disc), "related" | artist and album screens come from a module |
 | 5d | **Up next** | the queue after a song, and "related" in the player | the player stops depending on YouTube for "what's next" |

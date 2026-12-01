@@ -5,6 +5,7 @@ package com.mochyy.mochymusic.module.bridge
 import com.mochyy.mochymusic.module.HomeModule
 import com.mochyy.mochymusic.module.SearchModule
 import com.mochyy.mochymusic.module.LibraryModule
+import com.mochyy.mochymusic.module.LibraryEditModule
 import com.mochyy.mochymusic.module.RadioModule
 import com.mochyy.mochymusic.module.HttpRequest
 import com.mochyy.mochymusic.module.HttpResponse
@@ -22,6 +23,7 @@ import com.mochyy.mochymusic.module.PlayModule
 import com.mochyy.mochymusic.module.ServerListModule
 import com.mochyy.mochymusic.module.SourceModule
 import com.mochyy.mochymusic.module.SurfaceModule
+import com.mochyy.mochymusic.module.bridge.Wire.bool
 import com.mochyy.mochymusic.module.bridge.Wire.obj
 import com.mochyy.mochymusic.module.bridge.Wire.text
 import com.mochyy.mochymusic.module.bridge.shared.BridgeReply
@@ -122,6 +124,13 @@ class ModuleSide : ModuleBridge, SurfaceBridge {
         "searchShelves" -> Wire.homeResultToJson((module as SearchModule).search(Wire.searchRequestFrom(args.obj("request"))))
         "page" -> Wire.pageToJson((module as PageModule).page(Wire.refFrom(args.obj("ref")), args.text("cursor")))
         "tracks" -> Wire.playableToJson((module as PlayModule).tracks(Wire.refFrom(args.obj("ref"))))
+        "save" -> JsonPrimitive(edits().save(Wire.refFrom(args.obj("ref")), args.text("kind").orEmpty(), args.bool("saved")))
+        "myPlaylists" -> Wire.itemList(edits().playlists())
+        "addToPlaylist" -> JsonPrimitive(edits().addToPlaylist(Wire.refFrom(args.obj("playlist")), Wire.refsFrom(args["songs"])))
+        "removeFromPlaylist" -> JsonPrimitive(edits().removeFromPlaylist(Wire.refFrom(args.obj("playlist")), Wire.refsFrom(args["songs"])))
+        "createPlaylist" -> edits().createPlaylist(args.text("title").orEmpty(), Wire.refsFrom(args["songs"]))?.let(Wire::refToJson) ?: JsonNull
+        "renamePlaylist" -> JsonPrimitive(edits().renamePlaylist(Wire.refFrom(args.obj("playlist")), args.text("title").orEmpty()))
+        "deletePlaylist" -> JsonPrimitive(edits().deletePlaylist(Wire.refFrom(args.obj("playlist"))))
         "addServer" -> JsonPrimitive((module as ServerListModule).addServer(args.text("link").orEmpty())?.name)
         "addZip" -> Wire.addedToJson((module as ItemListModule).addZip(args.text("fileName").orEmpty(), data ?: ByteArray(0)))
         "addLink" -> Wire.addedToJson((module as ItemListModule).addLink(args.text("link").orEmpty()))
@@ -165,6 +174,8 @@ class ModuleSide : ModuleBridge, SurfaceBridge {
     override fun surfaceLastError(): String = (module as? SurfaceModule)?.surfaceLastError().orEmpty()
 
     private fun source(): SourceModule = module as SourceModule
+
+    private fun edits(): LibraryEditModule = module as LibraryEditModule
 
     private fun licenseId(server: LicenseServer): String {
         val id = licenseIds.incrementAndGet().toString()
