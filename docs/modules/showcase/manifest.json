@@ -1,0 +1,198 @@
+{
+  "id": "showcase",
+  "name": "Chassis showcase",
+  "version": "1.0",
+  "description": "Everything a module can change, in one: a look, a nav bar, a player, its own Home, a Showcase tab, settings that change things, and a script that fills Home, Search, Library, pages, radio and your playlists. Built on Mochy Music by realidkroo.",
+  "author": "Chassis (a fork of Mochy Music by realidkroo)",
+  "script": "main.js",
+  "resources": ["home", "find", "page", "tracks", "radio", "library", "edits"],
+
+  "look": {
+    "blur": "true",
+    "enableProgressiveBlur": "true",
+    "blurStrengthPx": "28",
+    "thumbnailCornerRadius": "18",
+    "lyricsMotionStyle": "MOTION"
+  },
+  "appBackground": { "type": "playingCover", "blur": 50, "dim": 0.55 },
+  "floating": {
+    "bubble": ["#CC161420", "#CC261830"],
+    "gradient": "diagonal",
+    "corner": 24,
+    "tail": false,
+    "blur": 24,
+    "coverShape": "rounded",
+    "coverCorner": 10
+  },
+  "sheet": {
+    "surface": "#EB14141B",
+    "rowSurface": "#1CFFFFFF",
+    "corner": 28,
+    "rowCorner": 16,
+    "stroke": 1,
+    "strokeColor": "#22FFFFFF"
+  },
+
+  "settings": [
+    { "key": "theme", "label": "Theme", "type": "select", "default": "sunset",
+      "description": "Changes the app's colour and the names of the shelves on Home.",
+      "options": [
+        { "value": "sunset", "label": "Sunset", "description": "Pink accent.", "look": { "accentColor": "#FF6B9D" } },
+        { "value": "ocean", "label": "Ocean", "description": "Blue accent.", "look": { "accentColor": "#4FC3F7" } },
+        { "value": "forest", "label": "Forest", "description": "Green accent, true black.", "look": { "accentColor": "#66BB6A", "pureBlack": "true" } }
+      ] },
+    { "key": "mood", "label": "Mood", "type": "select", "default": "all",
+      "description": "The script reads this and picks the songs on Home.",
+      "options": [
+        { "value": "all", "label": "Everything" },
+        { "value": "pop", "label": "Pop" },
+        { "value": "rock", "label": "Rock" },
+        { "value": "chill", "label": "Chill" }
+      ] },
+    { "key": "useHome", "label": "Use the showcase Home", "type": "toggle", "default": "true",
+      "description": "Off gives you the normal Home back." },
+    { "key": "player", "label": "Player", "type": "select", "default": "showcase",
+      "options": [
+        { "value": "showcase", "label": "Showcase player", "description": "The player in this module's JSON." },
+        { "value": "flagship", "label": "Mochy's player", "description": "Mochy's own player, with the rest of this look.", "look": { "playerStyle": "FLAGSHIP" } }
+      ] },
+    { "key": "softCovers", "label": "Rounder covers", "type": "toggle", "default": "false",
+      "look": { "thumbnailCornerRadius": "32" } },
+    { "key": "showLyrics", "label": "Lyrics in the player", "type": "toggle", "default": "true" }
+  ],
+
+  "bar": {
+    "tabs": [
+      { "tab": "home", "label": "Home" },
+      { "tab": "search", "label": "Search" },
+      { "page": "showcase", "label": "Showcase" },
+      { "tab": "library", "label": "Library" },
+      { "tab": "settings", "label": "Settings" }
+    ],
+    "labels": "selected",
+    "indicator": { "type": "pill", "color": "#2AFFFFFF" },
+    "glass": true,
+    "keyframes": {
+      "squish": { "50%": { "scaleX": 1.15, "scaleY": 0.85 } },
+      "hop": { "40%": { "y": -5 } }
+    },
+    "press": { "keyframes": "squish", "duration": 240 },
+    "select": { "keyframes": "hop", "duration": 400, "easing": "back" }
+  },
+
+  "player": {
+    "name": "Showcase player",
+    "background": { "type": "coverBlur", "blur": 48, "dim": 0.35 },
+    "menuStyle": { "layout": "grid", "columns": 3, "backdropBlur": 18, "glass": 22 },
+    "menu": [
+      { "title": "Sleep timer", "sheet": "sleepTimer" },
+      { "title": "Output", "sheet": "output" },
+      { "title": "Speed", "sheet": "speed" },
+      { "title": "Add to playlist", "sheet": "addToPlaylist" },
+      { "title": "Quick hub", "sheetPage": "quick-hub" },
+      { "title": "Equalizer", "route": "equalizer" }
+    ],
+    "blocks": [
+      { "type": "space", "grow": true },
+      { "type": "cover", "size": 0.78, "corner": 28, "shadow": true, "media": ["auto"] },
+      { "type": "space", "size": 16 },
+      { "type": "title", "size": 24, "weight": "bold" },
+      { "type": "artist", "size": 15, "color": "inkSoft" },
+      { "type": "space", "size": 10 },
+      { "type": "lyrics", "when": "showLyrics", "style": "flow", "height": 130, "size": 17, "blur": 3,
+        "edgeFade": true, "sweep": true, "seek": true },
+      { "type": "visualizer", "when": "!showLyrics", "style": "wave", "height": 60 },
+      { "type": "space", "size": 10 },
+      { "type": "progress", "style": "pill" },
+      { "type": "controls", "size": 56 },
+      { "type": "row", "gap": 14, "blocks": [
+        { "type": "space", "grow": true },
+        { "type": "button", "action": "like" },
+        { "type": "button", "sheet": "output" },
+        { "type": "button", "action": "queue" },
+        { "type": "button", "sheetPage": "quick-hub" },
+        { "type": "space", "grow": true }
+      ] },
+      { "type": "space", "grow": true }
+    ]
+  },
+
+  "pages": [
+    {
+      "id": "home-ui",
+      "title": "Home",
+      "replaces": ["home"],
+      "when": "useHome",
+      "header": false,
+      "background": { "type": "playingCover", "blur": 52, "dim": 0.55 },
+      "blocks": [
+        { "type": "heading", "text": "Showcase" },
+        { "type": "searchBar", "glass": 20, "placeholder": "Search songs, artists, mixes" },
+        { "type": "nowPlaying", "glass": 24, "showControls": true },
+        { "type": "shelves", "from": "home", "limit": 8, "captions": true,
+          "empty": "Nothing fills Home yet. Is the showcase module on?" },
+        { "type": "heading", "text": "A page inside Home" },
+        { "type": "shelves", "from": "page", "module": "web.showcase", "id": "mix-rock", "limit": 1, "lines": 4 },
+        { "type": "heading", "text": "More from {nowArtist}" },
+        { "type": "shelves", "from": "search", "query": "{nowArtist}", "limit": 2, "lines": 4,
+          "empty": "Play a song to see more from its artist here." },
+        { "type": "heading", "text": "Saved in your modules" },
+        { "type": "shelves", "from": "library", "limit": 3,
+          "empty": "Long-press a song and save it, and it shows here." },
+        { "type": "row", "gap": 10, "blocks": [
+          { "type": "actionButton", "text": "Showcase tab", "page": "showcase", "glass": 18 },
+          { "type": "actionButton", "text": "Quick hub", "sheetPage": "quick-hub", "glass": 18 }
+        ] },
+        { "type": "original", "text": "Open the normal Home", "filled": false }
+      ]
+    },
+    {
+      "id": "showcase",
+      "title": "Showcase",
+      "subtitle": "What this module changes",
+      "inSettings": true,
+      "header": false,
+      "background": { "type": "ambient", "dim": 0.35 },
+      "blocks": [
+        { "type": "heading", "text": "Change the module, not the app" },
+        { "type": "text", "text": "Everything on this tab, the nav bar, the player and Home comes from one module: a JSON file and a small script. Change a setting here and watch the app follow." },
+        { "type": "card", "glass": 18, "blocks": [
+          { "type": "heading", "text": "Look" },
+          { "type": "setting", "key": "theme" },
+          { "type": "setting", "key": "softCovers" },
+          { "type": "setting", "key": "player" },
+          { "type": "setting", "key": "showLyrics" }
+        ] },
+        { "type": "card", "glass": 18, "blocks": [
+          { "type": "heading", "text": "What the script plays" },
+          { "type": "setting", "key": "mood" },
+          { "type": "setting", "key": "useHome" }
+        ] },
+        { "type": "heading", "text": "Mixes from the script" },
+        { "type": "shelves", "from": "page", "module": "web.showcase", "id": "all", "limit": 1, "lines": 5 },
+        { "type": "heading", "text": "Your saved things" },
+        { "type": "shelves", "from": "library", "limit": 3,
+          "empty": "Nothing saved yet. Long-press a song, then Save or Add to playlist." },
+        { "type": "heading", "text": "Mochy's own settings" },
+        { "type": "appSetting", "key": "blur", "glass": 18 },
+        { "type": "appSetting", "key": "floatingLyrics", "glass": 18 }
+      ]
+    },
+    {
+      "id": "quick-hub",
+      "title": "Quick hub",
+      "blocks": [
+        { "type": "nowPlaying", "showControls": true, "showLyrics": true },
+        { "type": "row", "gap": 10, "blocks": [
+          { "type": "actionButton", "text": "Sleep timer", "sheet": "sleepTimer" },
+          { "type": "actionButton", "text": "Output", "sheet": "output" }
+        ] },
+        { "type": "row", "gap": 10, "blocks": [
+          { "type": "actionButton", "text": "Speed", "sheet": "speed", "filled": false },
+          { "type": "actionButton", "text": "Stream info", "sheet": "streamInfo", "filled": false }
+        ] },
+        { "type": "setting", "key": "theme" }
+      ]
+    }
+  ]
+}

@@ -11,6 +11,8 @@ works. When something fails, write what you saw next to it (or send a screenshot
   `https://raw.githubusercontent.com/Baraka-kileo/chassis/proof/home-block/docs/modules/sample-script/manifest.json`
 - JSON Home page:
   `https://raw.githubusercontent.com/Baraka-kileo/chassis/proof/home-block/docs/modules/sample-home-page/manifest.json`
+- Showcase (everything at once):
+  `https://raw.githubusercontent.com/Baraka-kileo/chassis/proof/home-block/docs/modules/showcase/manifest.json`
 - The JSON sample and the sample app are both called "Sample shelves". Turn on one at a time.
 
 Legend: ✅ passed on a phone · ⬜ not tested yet
@@ -84,3 +86,26 @@ Remove and add the script sample again, so the new version loads (link at the to
 - ⬜ On Road, ⋮ → "Delete playlist" asks first; yes takes you back and Trip is gone from Library
 - ⬜ On "Everything", ⋮ → "Save to your library": it shows under "Playlists in the script"
 - ⬜ Long-press "Levitating" → "Remove from your library": it leaves Library
+
+## 11. The showcase module (everything a module can change, at once)
+Turn off the other samples and looks. Add the showcase (link at the top) and turn it on.
+- ⬜ Its module page lists Look, Home, Search, Library, Radio, Pages, Play and Saving
+- ⬜ The accent turns pink; the nav bar has 5 tabs: Home, Search, Showcase, Library, Settings
+- ⬜ Tapping a tab squishes it, and the lit one hops
+- ⬜ Home is the showcase Home: "Showcase", a glass search bar, now playing, then "Sunset mix of the day",
+  "Sunset picks", "Mixes" and round "Artists"
+- ⬜ Under "A page inside Home": the Rock mix's songs
+- ⬜ Play a Coldplay song: "More from Coldplay" fills in; the background follows the cover
+- ⬜ The player is the showcase player (big cover, lyrics, pill progress, a row of buttons); ⋮ opens a grid menu
+- ⬜ Showcase tab → Theme "Ocean": the accent turns blue and Home says "Ocean picks"
+- ⬜ Mood "Rock": Home's picks are only the 4 rock songs and say "· Rock"
+- ⬜ Player "Mochy's player": the normal player comes back; "Showcase player" brings this one back
+- ⬜ "Lyrics in the player" off: a wave visualizer shows instead of lyrics
+- ⬜ "Rounder covers" on: covers get rounder everywhere
+- ⬜ "Use the showcase Home" off: the normal Home comes back
+- ⬜ Search "queen": Songs and Artists shelves; tap Queen: an artist page with Top songs and More artists
+- ⬜ On the artist page, ⋮ → Follow. Library → All shows "Artists you follow"
+- ⬜ Long-press a song → Add to a playlist → New playlist works (as in section 10)
+- ⬜ Play a rock song from a mix with autoplay on: more rock songs follow first
+- ⬜ Settings → the "Showcase" page is in Mochy's settings too
+- ⬜ Turn the module off: the colours, bar, player and Home all go back to yours

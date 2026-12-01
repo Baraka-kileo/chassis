@@ -1244,6 +1244,7 @@ function tracks(request) {
   return songs.filter((s) => s.id === request.id);
 }</code></pre>
 <div class="note">a fuller example with a page, a radio and storage is in the chassis repository under <code>docs/modules/sample-script</code>. try it now with <code>https://raw.githubusercontent.com/Baraka-kileo/chassis/proof/home-block/docs/modules/sample-script/manifest.json</code></div>
+<div class="note">want to see everything at once? <code>docs/modules/showcase</code> is one module with a look, its own nav bar and player, its own Home, a Showcase tab, settings the script reads (theme and mood), and a script for every block, saving and playlists too. add it with <code>https://raw.githubusercontent.com/Baraka-kileo/chassis/proof/home-block/docs/modules/showcase/manifest.json</code></div>
 
 <h2>The functions</h2>
 <p>write one for each job in <code>resources</code>. each gets one object, <code>request</code>, and returns the same JSON as that job's page. every value in <code>request</code> is text. a function can be <code>async</code>.</p>
