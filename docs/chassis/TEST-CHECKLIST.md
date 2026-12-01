@@ -15,6 +15,8 @@ works. When something fails, write what you saw next to it (or send a screenshot
   `https://raw.githubusercontent.com/Baraka-kileo/chassis/proof/home-block/docs/modules/showcase/manifest.json`
 - Design tour (cards, space, colours, lists; JSON only):
   `https://raw.githubusercontent.com/Baraka-kileo/chassis/proof/home-block/docs/modules/design-tour/manifest.json`
+- Only in Chassis (only what original Mochy can't do):
+  `https://raw.githubusercontent.com/Baraka-kileo/chassis/proof/home-block/docs/modules/chassis-only/manifest.json`
 - The JSON sample and the sample app are both called "Sample shelves". Turn on one at a time.
 
 Legend: ✅ passed on a phone · ⬜ not tested yet
@@ -152,4 +154,16 @@ Turn off the other samples and looks. Add the showcase (link at the top) and tur
 - ⬜ 6. "Show the secret card" shows a yellow card; leave the page and come back: it is hidden again
 - ⬜ Now playing, stats and pinned songs show; "Show the live blocks" off hides them
 - ⬜ 7. Accent colour and cover corners change the whole app
+
+## 15. Only in Chassis (turn off the showcase and the Design tour first)
+- ⬜ A "Chassis" tab is in the nav bar. It opens "Only in Chassis"
+- ⬜ 1. Shelves from the module: a big card with a play button, a grid, mood chips, round artists; Home has them too
+- ⬜ 2. A tap on a mix opens its page with a big cover, title and three round buttons (the module's header)
+- ⬜ 3. Mood → Rock: the shelves change
+- ⬜ 4. "queen" search results show; Search with "b" suggests songs
+- ⬜ 5. Long-press a song → Save: it shows under 5
+- ⬜ 6. Your recent songs and playlists use yellow rows and round cards
+- ⬜ 7. "Show the hidden card", go to Home, come back: the card is hidden again
+- ⬜ 8. "Who fills each block" and "Arrange Home shelves" open (no "screen missing" note)
+- ⬜ 9. Home → Speed test → "2,000 songs" scrolls smoothly
 

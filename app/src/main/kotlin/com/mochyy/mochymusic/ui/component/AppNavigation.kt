@@ -75,14 +75,9 @@ private data class NavItemState(
  * screen for (or one that fails to open) shows a short note instead.
  */
 fun NavController.navigateModuleRoute(route: String, asTab: Boolean = false): Boolean {
-    val known = runCatching {
-        graph.hasDeepLink(
-            androidx.navigation.NavDeepLinkRequest.Builder
-                .fromUri(android.net.Uri.parse(androidx.navigation.NavDestination.createRoute(route)))
-                .build(),
-        )
-    }.getOrDefault(false)
-    val opened = known && runCatching { if (asTab) navigateToTab(route) else navigate(route) }
+    // navigate() itself says no (it throws) when the app has no such screen; asking the graph first
+    // (hasDeepLink) said no to real screens too, so only the real try decides
+    val opened = runCatching { if (asTab) navigateToTab(route) else navigate(route) }
         .onFailure { timber.log.Timber.w(it, "a module asked for a screen that didn't open: %s", route) }
         .isSuccess
     if (!opened) {

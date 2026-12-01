@@ -174,6 +174,8 @@ internal object SafeModuleRoutes {
         "audio_pass", "crossmix_settings", "playback_settings", "now_playing_settings",
         "general_settings", "customisation_settings", "gesture_settings", "storage_settings",
         "integrations", "modules", "module_browser",
+        // chassis's own: who fills each block, and the Home shelves
+        "block_fillers", "home_shelves",
     )
 
     val SafeSettingsRoutes = setOf(
@@ -181,6 +183,8 @@ internal object SafeModuleRoutes {
         "audio_pass", "crossmix_settings", "playback_settings", "now_playing_settings",
         "general_settings", "customisation_settings", "gesture_settings", "storage_settings",
         "integrations", "modules", "module_browser",
+        // chassis's own: who fills each block, and the Home shelves
+        "block_fillers", "home_shelves",
     )
 
     private val Aliases = mapOf(

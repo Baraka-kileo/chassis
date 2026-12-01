@@ -1,0 +1,155 @@
+{
+  "id": "chassis-only",
+  "name": "Only in Chassis",
+  "version": "1.0",
+  "description": "Shows only what Chassis can do and the original Mochy app can't: a module that brings its own music to Home, Search, pages, radio and your library, its own designed song rows and cards, buttons that forget, and you choosing who fills what. Built on Mochy Music by realidkroo.",
+  "author": "Chassis (a fork of Mochy Music by realidkroo)",
+  "script": "main.js",
+  "resources": ["home", "find", "suggest", "page", "tracks", "radio", "library", "edits"],
+
+  "settings": [
+    { "key": "mood", "label": "Mood", "type": "select", "default": "all",
+      "description": "The module's script reads this and picks the songs it puts on Home.",
+      "options": [
+        { "value": "all", "label": "Everything" },
+        { "value": "pop", "label": "Pop" },
+        { "value": "rock", "label": "Rock" },
+        { "value": "chill", "label": "Chill" }
+      ] }
+  ],
+
+  "templates": {
+    "song": { "blocks": [
+      { "type": "box", "direction": "row", "gap": 12, "padding": 10, "corner": 18, "fill": "#1AFFC857", "blocks": [
+        { "type": "cover", "width": 50, "height": 50, "corner": 25 },
+        { "type": "column", "gap": 2, "blocks": [
+          { "type": "title", "size": 15, "weight": "bold", "lines": 1 },
+          { "type": "artist", "size": 12, "lines": 1, "color": "inkSoft" }
+        ] },
+        { "type": "text", "text": "{duration}", "size": 12 },
+        { "type": "button", "action": "like", "size": 34 },
+        { "type": "button", "action": "menu", "size": 34 }
+      ] }
+    ] },
+    "card": { "width": 150, "blocks": [
+      { "type": "cover", "size": 1, "corner": 32, "shadow": true },
+      { "type": "space", "size": 4 },
+      { "type": "title", "size": 13, "weight": "bold", "lines": 1, "align": "center" },
+      { "type": "artist", "size": 11, "lines": 1, "align": "center", "color": "inkSoft" }
+    ] },
+    "artist": { "width": 104, "blocks": [
+      { "type": "cover", "shape": "circle", "size": 1, "shadow": true },
+      { "type": "title", "size": 13, "lines": 1, "align": "center" }
+    ] },
+    "big": { "width": 300, "hero": true, "blocks": [
+      { "type": "stack", "align": "bottom", "blocks": [
+        { "type": "cover", "size": 1, "aspect": "16:10", "corner": 28, "shadow": true },
+        { "type": "box", "direction": "row", "padding": 14, "corner": 28, "colors": ["#00000000", "#DD000000"], "blocks": [
+          { "type": "column", "gap": 2, "blocks": [
+            { "type": "title", "size": 20, "weight": "bold", "color": "#FFFFFF", "lines": 1 },
+            { "type": "artist", "size": 13, "color": "#CCFFFFFF", "lines": 1 }
+          ] },
+          { "type": "button", "action": "play", "size": 44, "fill": "#FFC857", "color": "#000000" }
+        ] }
+      ] }
+    ] },
+    "header": { "hero": true, "blocks": [
+      { "type": "cover", "size": 0.6, "corner": 32, "shadow": true },
+      { "type": "space", "size": 12 },
+      { "type": "title", "size": 26, "weight": "bold", "align": "center" },
+      { "type": "artist", "size": 14, "align": "center" },
+      { "type": "space", "size": 10 },
+      { "type": "row", "gap": 14, "blocks": [
+        { "type": "space", "grow": true },
+        { "type": "button", "action": "like", "size": 44 },
+        { "type": "button", "action": "play", "size": 60, "fill": "#FFC857", "color": "#000000" },
+        { "type": "button", "action": "menu", "size": 44 },
+        { "type": "space", "grow": true }
+      ] }
+    ] }
+  },
+
+  "bar": {
+    "tabs": [
+      { "tab": "home", "label": "Home" },
+      { "tab": "search", "label": "Search" },
+      { "page": "only", "label": "Chassis" },
+      { "tab": "library", "label": "Library" },
+      { "tab": "settings", "label": "Settings" }
+    ],
+    "labels": "selected",
+    "indicator": { "type": "pill", "color": "#33FFC857" },
+    "glass": true
+  },
+
+  "pages": [
+    {
+      "id": "only",
+      "title": "Only in Chassis",
+      "subtitle": "What the original Mochy app can't do",
+      "inSettings": true,
+      "header": false,
+      "background": { "colors": ["#2A1E05", "#07060A"], "gradient": "vertical" },
+      "blocks": [
+        { "type": "heading", "text": "Only in Chassis" },
+        { "type": "text", "text": "The original Mochy app can't do anything on this page. In Mochy a module only changes the look. Here a module brings its own music and designs how it looks. Everything below comes from one module: a JSON file and a small script." },
+
+        { "type": "space", "size": 8 },
+        { "type": "heading", "text": "1. A module fills Home" },
+        { "type": "text", "text": "These shelves come from this module's script. They are on your Home too. Four shelf styles: a big card, a grid, chips and round artists." },
+        { "type": "shelves", "from": "home", "modules": ["web.chassis-only"], "limit": 8, "lines": 4, "captions": true,
+          "empty": "Turn the module on in Settings → Modules." },
+
+        { "type": "space", "size": 8 },
+        { "type": "heading", "text": "2. Its own songs, rows and cards" },
+        { "type": "text", "text": "The yellow song rows, the round-cornered cards and the big card with a play button are this module's own design. Tap a mix: its page has the module's own header too." },
+
+        { "type": "space", "size": 8 },
+        { "type": "heading", "text": "3. A setting the script reads" },
+        { "type": "card", "glass": 18, "blocks": [
+          { "type": "setting", "key": "mood" },
+          { "type": "text", "text": "Pick Rock: the shelves above and on Home change, because the script reads it." }
+        ] },
+
+        { "type": "space", "size": 8 },
+        { "type": "heading", "text": "4. A module answers Search" },
+        { "type": "text", "text": "This module searched itself for \"queen\". Try Search with \"b\" too: it suggests songs as you type." },
+        { "type": "shelves", "from": "search", "query": "queen", "modules": ["web.chassis-only"], "limit": 3, "lines": 4,
+          "empty": "Turn the module on in Settings → Modules." },
+
+        { "type": "space", "size": 8 },
+        { "type": "heading", "text": "5. Saving and playlists into a module" },
+        { "type": "text", "text": "Long-press a song above, then Save or Add to a playlist. It is saved in this module and shows here." },
+        { "type": "shelves", "from": "library", "modules": ["web.chassis-only"], "limit": 3, "lines": 4,
+          "empty": "Nothing saved yet. Long-press a song above." },
+
+        { "type": "space", "size": 8 },
+        { "type": "heading", "text": "6. Your own songs, in this module's design" },
+        { "type": "text", "text": "Your recently played songs and your playlists. In Mochy these always look the same. Here they use this module's yellow rows and cards." },
+        { "type": "songs", "source": "recent", "limit": 6, "layout": "list",
+          "empty": "Play a few songs and they show here." },
+        { "type": "playlists", "source": "library", "layout": "row", "limit": 10,
+          "empty": "Make a playlist and it shows here." },
+
+        { "type": "space", "size": 8 },
+        { "type": "heading", "text": "7. A button that forgets" },
+        { "type": "text", "text": "Mochy's buttons always remember. This one forgets when you leave the page. Tap it, go to Home, come back." },
+        { "type": "actionButton", "text": "Show the hidden card", "toggle": "peek", "scope": "page", "glass": 16 },
+        { "type": "card", "when": "peek", "colors": ["#55FFC857"], "blocks": [
+          { "type": "heading", "text": "Here it is" },
+          { "type": "text", "text": "Leave the page and it hides again." }
+        ] },
+
+        { "type": "space", "size": 8 },
+        { "type": "heading", "text": "8. You choose who fills what" },
+        { "type": "settingsLink", "target": "block_fillers", "title": "Who fills each block", "subtitle": "Turn this module off for Home only, and keep it for Search", "icon": "tune", "glass": 18 },
+        { "type": "settingsLink", "target": "home_shelves", "title": "Arrange Home shelves", "subtitle": "Hide, move and restyle this module's shelves", "icon": "home", "glass": 18 },
+
+        { "type": "space", "size": 8 },
+        { "type": "heading", "text": "9. 2,000 songs, still smooth" },
+        { "type": "text", "text": "On Home, tap \"2,000 songs\" under \"Speed test\". The long list uses this module's design and still scrolls smoothly." },
+        { "type": "space", "size": 24 }
+      ]
+    }
+  ]
+}
