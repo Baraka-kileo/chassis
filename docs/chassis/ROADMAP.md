@@ -1,75 +1,141 @@
-# Roadmap: wrap first, unplug later
+# Roadmap: from Mochy to the full vision
 
-Each step ends with an app that builds and plays music, and with updated docs: the plan
-here and the builder guide in `docs/wiki/` (see rule 9 in [RULES.md](RULES.md)).
+Chassis is a fork of Mochy Music by realidkroo (GPL-3.0). The goal is in
+[VISION.md](VISION.md): **change the module, not the app.** The app never names a service.
+Every job is a block. You pick the module for each block.
 
-| Step | What | Done when |
+Each step ends with an app that builds and plays music, a test list in
+[TEST-CHECKLIST.md](TEST-CHECKLIST.md), and updated docs (dev notes here, builder guide in
+`docs/wiki/`).
+
+**The order (decided 2026-12-01 with the owner): finish customisability first, then Spotify.**
+Why this is the right order:
+- Wrapping YouTube is the rest of the customisability work. It is also the hardest test of the
+  shapes: YouTube has every kind of page, edits and radio. A wrong shape shows up there.
+- Spotify needs no new plumbing. Mochy already signs in to Spotify with no developer key (it
+  opens the Spotify website in the app and reuses its requests). So Spotify comes quickly at
+  the end, on blocks that are already proven.
+
+---
+
+## Where we are today
+
+**Already customisable:**
+- **How the app looks.** This is Mochy's work: players, pages, nav bar, mini player, fonts,
+  glass, sheets and menus are JSON looks. A look can take over Home.
+- **What fills these screens:** Home, Search, Library, Radio, pages and playing.
+  Any module can fill them (JSON files, a server, a script or code). A JSON page can show any
+  module's shelves.
+- **Song jobs from Mochy:** audio sources (hi-res too), lyrics, song info, module settings.
+
+**Not customisable yet:** about **300 places in about 60 files** still call YouTube directly.
+They are grouped by job here:
+
+| Job | YouTube calls (count) | Where you see it |
 |---|---|---|
-| 1 | **Contract first.** Grow Mochy's `modules/api` and the bridge with the new block shapes, as optional jobs (the version stays 3). | The shapes compile, and the bridge test passes. **Done.** |
-| 2 | **Block layer.** A part of the app that asks the modules for each block and collects the answers. | Home can ask "who fills Home?" and get a list. **Done** (Home, Search, Pages, Play). |
-| 3 | **Every screen becomes a block:** Library and Radio join Home, Search and Pages. Page blocks read module data. | Each main screen can be filled by a module. **Done.** |
-| 4 | **The script source:** a JS engine in the app (quickjs-kt) with a guarded `fetch`, for services that need a login. | A script module can log in and fill Home; its token never leaves the phone. |
-| 5 | **Spotify module.** It fills every block alone. | The Spotify module alone gives a full Spotify app. |
-| 6 | **Wrap YouTube.** Move the existing YouTube code into a module, block by block. No rewrite. | Home looks the same as before, but its shelves come from the YouTube module. |
-| 7 | **YouTube becomes removable.** | The app builds and runs with the YouTube module switched off or removed. |
-| 8 | **Later:** blending, a recommendation mixer, other media (video, podcasts, books), the new design. | — |
+| Pages: artist, album, playlist | `artist` 22, `playlist` 21, `album` 11, `albumSongs`, `artistItems` | artist, album and playlist screens |
+| Search | `search` 23, `searchSuggestions`, `searchSummary`, `searchContinuation` | Search, suggestions while typing |
+| Up next and related | `next` 23, `related` 10, `queue` 4 | the queue, "related" in the player, radio |
+| Library and edits | `library` 11, `toggleSongLibrary` 7, `likeVideo` 5, playlist create/add/remove/rename/delete (about 15) | the heart, "add to playlist", account library |
+| Home and browse | `home` 5, `explore`, `moodAndGenres`, `getChartsPage` 4, `browse` 4 | Home feed, charts, moods |
+| Account | `accountInfo` 4, login screen, sync (17 in `SyncUtils`) | sign-in, profile, sync |
+| Playing | `player` 7, stream helpers (`YTPlayerUtils` 12), play reports 3 | the player itself |
+| Lyrics from captions | `captions`, `transcript`, `videoCaptions` | lyrics fallback |
 
-**Why Spotify comes before wrapping YouTube** (changed 2026-12-01, agreed with the owner):
-wrapping YouTube only moves code that already works, and nobody sees a change. Spotify alone
-filling the app is the real test of the shapes. If a shape is wrong, Spotify shows it, and it's
-cheaper to fix before 23 YouTube places depend on it.
+The deepest one: **the app knows a song by its YouTube id.** The song table in the database
+uses it as the key, and the player does too. That's why every module song needs "matching"
+today (finding it on YouTube before it plays).
 
-## Where we are
+---
 
-- **Step 1 started, step 2 done for Home:** the Home contract and the block layer are
-  built. The first module is the built-in "On this phone" module with one shelf, "Most
-  played" (see section 8 of [contract/HOME.md](contract/HOME.md)).
-- **Second batch done:** the bridge carries shelves, the Pages and Play blocks work, Home
-  shelves settings (hide, move, "Show as"), looks can restyle shelves, and an outside test
-  module (`modules/sample-home`) proves a module from outside fills Home with no app change.
-  Docs: [contract/PAGES.md](contract/PAGES.md), the builder wiki, and
-  [BUILD-A-MODULE-WITH-AI.md](BUILD-A-MODULE-WITH-AI.md).
-- **Third batch done:** web modules fill Home, Pages and Play with plain JSON (a GitHub folder
-  is enough, `docs/modules/sample-shelves`). The **Search block** works (`find`), and the
-  **`shelves` page block** lets a look rebuild Home in JSON. The api went back to 3 (no clash
-  with Mochy 9). Docs: [contract/SEARCH.md](contract/SEARCH.md), [ENGINEERING.md](ENGINEERING.md),
-  and the builder wiki pages.
-- **Fix batch done (tested on a phone):** covers for module items with no picture, found
-  songs remembered (a second tap plays at once), Mochy's store card hidden in this fork.
-- **Step 3 done:** Library and Radio blocks (contract/LIBRARY-RADIO.md). Page blocks reading
-  module data was dropped: the `shelves` block already does it (ENGINEERING.md, section 4).
-- **Step 4, first half done:** the script source (`modules/script`, wiki "Script modules",
-  `docs/modules/sample-script`). A module with `"script": "main.js"` answers every block on the
-  phone with the same JSON. The login part comes with step 5, where a real service needs it.
-- **Next:** step 5 (Spotify): the sign-in flow, then the module.
-- Every built thing waits in [TEST-CHECKLIST.md](TEST-CHECKLIST.md) for a phone test.
+## The steps
 
-## Decision: the script source (for login services)
+| # | Step | What it means for you | Done when |
+|---|---|---|---|
+| 1 | Contract | the shapes every module speaks | **Done** |
+| 2 | Block layer | the app asks "who fills this?" | **Done** |
+| 3 | Main screens are blocks | Home, Search, Library, Radio, pages, playing | **Done** |
+| 4 | Script source | a module can be one JavaScript file, no server | **Done** |
+| **5** | **Finish the jobs** | every job YouTube does has a module shape | see 5a–5f |
+| **6** | **Wrap YouTube** | YouTube becomes a module, block by block. The app looks the same | no screen calls YouTube directly |
+| **7** | **Neutral songs** | the app knows a song by "module + ticket", not a YouTube id | a module song plays with no matching when its module has audio |
+| **8** | **YouTube removable** | the app works with YouTube switched off or deleted | builds and runs without the YouTube module |
+| **9** | **Spotify module** | Spotify alone gives a full Spotify app (audio from your sources) | the first target in VISION.md |
+| 10 | Later | blending, recommendation mixer, video, podcasts, books, new design | — |
 
-A Spotify or Tidal module needs a login, and the token must stay on the phone. A server
-would see it, so these modules run a **script on the phone**. Two real options (checked
-2026-12-01):
+### Step 5: finish the jobs (the shapes YouTube and Spotify both need)
 
-| | `androidx.javascriptengine` (JavaScriptSandbox) | `quickjs-kt` (QuickJS, in the app) |
-|---|---|---|
-| Isolation | separate process, strong | same process; QuickJS has no file, network or Android access unless we give it |
-| Works on | phones whose WebView supports it (check at run time) | every phone, the same everywhere |
-| Speed and size | starts a process; small | fast start; adds a few MB per ABI |
-| Async and network | promises; we pass data in and out | promises and Kotlin `suspend` bindings |
+Each one is a small optional job (one interface, the api stays 3), with JSON for web and
+script modules, a bridge test, a sample, and a wiki page.
 
-**Chosen: `quickjs-kt`**, with one door to the outside: a `fetch` that goes through the
-app's own HTTP client and the same address guard web modules use (no local or private
-addresses). Why: it works on every phone the same way, which Mochy's "smooth on a slow
-phone" habit needs, and the script only gets what we bind. The script returns the same JSON
-shapes as a web module, so `BlockJson` reads it and nothing else changes. JavaScriptSandbox
-stays a later option for extra isolation where the phone supports it.
+| | Job | What it adds | Why |
+|---|---|---|---|
+| 5a | **Library edits** | save and unsave, like, create a playlist, add, remove, rename, delete | the heart and "add to playlist" work for any module |
+| 5b | **Load more and filters** | the next part of a long list; search filters (songs, albums…); suggestions while typing | a 300-song playlist shows all of it; search feels complete |
+| 5c | **Full pages** | artist pages (top songs, albums, follow), album pages (year, disc), "related" | artist and album screens come from a module |
+| 5d | **Up next** | the queue after a song, and "related" in the player | the player stops depending on YouTube for "what's next" |
+| 5e | **Account** | a general sign-in (the website opens in the app, the module keeps its login), account name and picture | any module can log in, Spotify included |
+| 5f | **Pick a module per block** | one screen: for each block, which modules fill it, in which order, on or off | "you pick the module for each block" (VISION.md) |
 
-**Version (checked 2026-12-01): quickjs-kt 1.0.19.** 1.0.4 (built for our Kotlin 2.3) can't
-stop a script stuck in an endless loop: a test proved the call hangs. Interrupts came in July
-2026 and were fixed on 2026-11-06 (1.0.17). 1.0.17+ is built with Kotlin 2.4; our 2.3 compiler
-reads it (Kotlin reads one version ahead), and the app build passes. 1.1.0 has a breaking change,
-so not yet. Each call: fresh engine, 32 MB memory, 512 KB stack, 20 s timeout, and the caller's
-cancel stops it at once (tests in `modules/script`).
+Charts, moods and "explore" need no new job: they are Home shelves and pages.
+
+### Step 6: wrap YouTube (no rewrite)
+
+Move the existing YouTube code into a built-in module, one block at a time, in this order:
+Home → Search → pages → up next and radio → library and edits → account → lyrics from captions.
+After each block, the matching screen reads only the block. The app looks and works the same.
+YouTube's audio is already a source module job; it stays that way.
+
+### Step 7: neutral songs
+
+The song table and the player learn "which module, which ticket" next to the id. Old songs
+keep working (they are YouTube's). This is the one step that changes the **database schema**,
+which AGENTS.md says needs a clear reason and the owner's yes first. The reason: without it,
+the app can never stop thinking in YouTube ids. It gets its own plan and a migration test
+before any code.
+
+### Step 8: YouTube removable
+
+The app builds and runs with the YouTube module off or removed. Every screen has a clear
+empty state ("no module fills Search yet, add one"). First-run setup asks which modules to
+use.
+
+### Step 9: Spotify module
+
+A built-in module on Mochy's existing Spotify sign-in (`importer/account/SpotifyAccount.kt`,
+`CaptureWebView.kt`). It fills Home, Search, pages, Library (and edits), radio where Spotify
+allows, and settings. Songs play from your audio sources through matching; Spotify gives no
+audio to other apps. Honest limit: it uses Spotify's own website requests, so a big change on
+Spotify's website can need a fix, like Mochy's import today.
+
+### Step 10: later (from VISION.md)
+
+- **Blending:** more than one module fills a block, and the app mixes them.
+- **A recommendation mixer.**
+- **Other media:** video, podcasts, audiobooks.
+- **The new design.** Customisability first, the look later.
+- A module list of our own (Mochy's store only answers official builds).
+
+---
+
+## Why not Spotify first (the earlier plan)
+
+The earlier plan put Spotify before wrapping YouTube, to test the shapes early. Two facts
+changed it: the owner's priority is a fully customisable app first, and Mochy's Spotify sign-in
+already exists, so Spotify needs no new plumbing. Wrapping YouTube tests the shapes just as
+hard.
+
+## Decision: the script source (step 4)
+
+A module that can't be plain JSON, and has no server, runs a **script on the phone**:
+`quickjs-kt` (QuickJS in the app) with one door to the outside, a `fetch` through the app's own
+HTTP client and address guard. It works the same on every phone; the script only gets what we
+bind. Android's JavaScriptSandbox stays a later option for extra isolation.
+
+**Version: quickjs-kt 1.0.19.** 1.0.4 can't stop a script stuck in an endless loop (a test
+proved the call hangs). Interrupts were fixed on 2026-11-06 (1.0.17). 1.0.17+ is built with
+Kotlin 2.4; our 2.3 compiler reads it, and the app build passes. Each call: fresh engine,
+32 MB, 512 KB stack, 20 s, and the caller's cancel stops it. Details: [contract/SCRIPT.md](contract/SCRIPT.md).
 
 Sources: developer.android.com/jetpack/androidx/releases/javascriptengine,
 github.com/dokar3/quickjs-kt.
