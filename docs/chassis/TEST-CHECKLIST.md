@@ -136,3 +136,5 @@ Turn off the other samples and looks. Add the showcase (link at the top) and tur
 - ⬜ Open the Rock mix: the top is the showcase header (big cover, title, heart, play, ⋮), not Mochy's
 - ⬜ "Speed test" → "2,000 songs": fling up and down fast. It stays smooth and doesn't crash
 - ⬜ Turn the showcase module off: rows, cards and page tops are Mochy's own again
+- ⬜ Showcase tab → "Recently played": the songs use the showcase's song line (cover, heart, ⋮);
+  "Your playlists" are the showcase's cards. Tap a heart: the song is liked in your library

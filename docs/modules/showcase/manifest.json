@@ -223,6 +223,11 @@
         { "type": "heading", "text": "Your saved things" },
         { "type": "shelves", "from": "library", "limit": 3,
           "empty": "Nothing saved yet. Long-press a song, then Save or Add to playlist." },
+        { "type": "heading", "text": "Recently played, in the showcase's rows" },
+        { "type": "songs", "source": "recent", "limit": 20, "layout": "list",
+          "empty": "Play a few songs and they show here." },
+        { "type": "heading", "text": "Your playlists" },
+        { "type": "playlists", "source": "library", "layout": "row", "limit": 10 },
         { "type": "heading", "text": "Mochy's own settings" },
         { "type": "appSetting", "key": "blur", "glass": 18 },
         { "type": "appSetting", "key": "floatingLyrics", "glass": 18 }

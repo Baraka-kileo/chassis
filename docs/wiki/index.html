@@ -3119,6 +3119,7 @@ half4 main(float2 p) {
 <p><b>long lists stay smooth:</b> in lists, glass is drawn as a soft see-through fill, and blur, shadows and animation are left out. <code>"hero": true</code> keeps them, for a template drawn only a few times, like big cards and the page header. progress, lyrics, controls and the queue don't work in a template.</p>
 <p><b>shelf styles:</b> <code>big-card</code>, <code>grid</code> and <code>chips</code> are drawn too.</p>
 <p><b>page state:</b> a tap with <code>"scope": "page"</code> sets a value only for this page, gone when the person leaves: <code>{ "set": { "key": "view", "value": "grid" }, "scope": "page" }</code>. good for filter chips, list or grid, and sort.</p>
+<p><b>your own pages too:</b> the <code>songs</code>, <code>playlists</code>, <code>albums</code> and <code>artists</code> blocks (liked, downloads, recent, queue, library) use the same templates: lines use <code>song</code>, rows and grids use <code>card</code>, artists use <code>artist</code>. so a page that takes over Library or Liked changes the rows, not only the layout.</p>
 <p>leave <code>templates</code> out and the app keeps its own rows and cards. the showcase module has all five, and a 2,000-song page to try.</p>
 </article>
 

@@ -149,8 +149,10 @@ limit for each.
 song line, card and page header on Home, Search, Library shelves and module pages, with the
 player's own blocks and parser. Long lists use a light painter (glass simpler, no blur or motion)
 unless a template is `hero`. `big-card`, `grid` and `chips` are drawn at last. A tap with
-`"scope": "page"` sets page state. The showcase has all of it plus a 2,000-song page. Not yet:
-the app's own Library and local screens, and Search's filter chips.
+`"scope": "page"` sets page state. The page blocks that list the app's own songs, playlists,
+albums and artists (liked, downloads, recent, queue, library) use the same templates, so a
+takeover changes the rows too. The showcase has all of it plus a 2,000-song page. Not yet:
+Mochy's screens that nothing took over, and Search's filter chips.
 
 ### Row 7b: finish song recognition as a slot (owner, 2026-12-01)
 

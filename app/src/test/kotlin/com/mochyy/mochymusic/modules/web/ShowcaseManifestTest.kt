@@ -76,7 +76,10 @@ class ShowcaseManifestTest {
 
         val tab = skin.pages[1]
         assertTrue(tab.inSettings)
-        assertEquals(11, tab.blocks.size)
+        assertEquals(15, tab.blocks.size)
+        // the app's own lists, drawn with the showcase's templates
+        assertEquals(1, tab.blocks.count { it is PageBlock.Songs })
+        assertEquals(1, tab.blocks.count { it is PageBlock.Playlists })
         assertEquals(2, tab.blocks.count { it is PageBlock.Card })
         assertEquals(2, tab.blocks.count { it is PageBlock.AppSetting })
     }

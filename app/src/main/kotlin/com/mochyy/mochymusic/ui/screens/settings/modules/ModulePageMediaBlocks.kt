@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.ui.screens.settings.modules
 
+import com.mochyy.mochymusic.modules.skin.SkinTemplate
 import android.net.Uri
 import android.os.Build
 import androidx.compose.animation.animateContentSize
@@ -422,6 +423,12 @@ internal fun PageSongsBlock(block: PageBlock.Songs, page: PageContext, glass: Gl
         val openMenu: (MediaMetadata) -> Unit = { song ->
             openSongMenuSheet(song, database, page.navController, menuState, scope)
         }
+        // a template's heart likes the song in the app's own library
+        val toggleSongLike: (MediaMetadata) -> Unit = { song ->
+            scope.launch(Dispatchers.IO) {
+                database.song(song.id).firstOrNull()?.song?.let { entity -> database.query { update(entity.toggleLike()) } }
+            }
+        }
 
         when (block.layout) {
             MediaListLayout.Row -> {
@@ -430,14 +437,16 @@ internal fun PageSongsBlock(block: PageBlock.Songs, page: PageContext, glass: Gl
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 ) {
                     filtered.take(shown).forEachIndexed { idx, song ->
-                        SongTile(
-                            song = song,
-                            active = song.id == playing?.id,
-                            corner = block.corner,
-                            modifier = Modifier.width(136.dp),
-                            onClick = { playAt(idx) },
-                            onLongClick = if (block.showMenu) { { openMenu(song) } } else null,
-                        )
+                        if (!templated(SkinTemplate.CARD, song.asItem(), idx, Modifier, { playAt(idx) }, { openMenu(song) }, { toggleSongLike(song) })) {
+                            SongTile(
+                                song = song,
+                                active = song.id == playing?.id,
+                                corner = block.corner,
+                                modifier = Modifier.width(136.dp),
+                                onClick = { playAt(idx) },
+                                onLongClick = if (block.showMenu) { { openMenu(song) } } else null,
+                            )
+                        }
                     }
                 }
             }
@@ -447,14 +456,16 @@ internal fun PageSongsBlock(block: PageBlock.Songs, page: PageContext, glass: Gl
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                             pair.forEachIndexed { colIdx, song ->
                                 val idx = rowIdx * 2 + colIdx
-                                SongTile(
-                                    song = song,
-                                    active = song.id == playing?.id,
-                                    corner = block.corner,
-                                    modifier = Modifier.weight(1f),
-                                    onClick = { playAt(idx) },
-                                    onLongClick = if (block.showMenu) { { openMenu(song) } } else null,
-                                )
+                                if (!templated(SkinTemplate.CARD, song.asItem(), idx, Modifier.weight(1f), { playAt(idx) }, { openMenu(song) }, { toggleSongLike(song) })) {
+                                    SongTile(
+                                        song = song,
+                                        active = song.id == playing?.id,
+                                        corner = block.corner,
+                                        modifier = Modifier.weight(1f),
+                                        onClick = { playAt(idx) },
+                                        onLongClick = if (block.showMenu) { { openMenu(song) } } else null,
+                                    )
+                                }
                             }
                             if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
@@ -465,7 +476,7 @@ internal fun PageSongsBlock(block: PageBlock.Songs, page: PageContext, glass: Gl
                 val compact = block.layout == MediaListLayout.Compact
                 Column(verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)) {
                     filtered.take(shown).forEachIndexed { idx, song ->
-                        SongListRow(
+                        if (!templated(SkinTemplate.SONG, song.asItem(), idx, Modifier.fillMaxWidth(), { playAt(idx) }, { openMenu(song) }, { toggleSongLike(song) })) SongListRow(
                             index = idx,
                             song = song,
                             block = block,
@@ -699,8 +710,8 @@ internal fun PagePlaylistsBlock(block: PageBlock.Playlists, page: PageContext) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 entries.chunked(cols).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        row.forEach { item ->
-                            MediaCardTile(
+                        row.forEachIndexed { i, item ->
+                            if (!templated(SkinTemplate.CARD, item.asItem(), i, Modifier.weight(1f), { page.navController.navigate(item.route) }, item.entity?.let { e -> { openMenu(e) } })) MediaCardTile(
                                 title = item.title,
                                 subtitle = item.subtitle,
                                 cover = item.cover,
@@ -722,8 +733,8 @@ internal fun PagePlaylistsBlock(block: PageBlock.Playlists, page: PageContext) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             ) {
-                entries.forEach { item ->
-                    MediaCardTile(
+                entries.forEachIndexed { i, item ->
+                    if (!templated(SkinTemplate.CARD, item.asItem(), i, Modifier, { page.navController.navigate(item.route) }, item.entity?.let { e -> { openMenu(e) } })) MediaCardTile(
                         title = item.title,
                         subtitle = item.subtitle,
                         cover = item.cover,
@@ -740,8 +751,8 @@ internal fun PagePlaylistsBlock(block: PageBlock.Playlists, page: PageContext) {
         MediaListLayout.List, MediaListLayout.Compact -> {
             val compact = block.layout == MediaListLayout.Compact
             Column(verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)) {
-                entries.forEach { item ->
-                    Row(
+                entries.forEachIndexed { i, item ->
+                    if (!templated(SkinTemplate.SONG, item.asItem(), i, Modifier.fillMaxWidth(), { page.navController.navigate(item.route) }, item.entity?.let { e -> { openMenu(e) } })) Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -832,8 +843,8 @@ internal fun PageAlbumsBlock(block: PageBlock.Albums, page: PageContext) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items.chunked(cols).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        row.forEach { item ->
-                            MediaCardTile(
+                        row.forEachIndexed { i, item ->
+                            if (!templated(SkinTemplate.CARD, item.asItem(), i, Modifier.weight(1f), { page.navController.navigate("album/${Uri.encode(item.id)}") }, item.entity?.let { e -> { openMenu(e) } })) MediaCardTile(
                                 title = item.title, subtitle = item.subtitle, cover = item.cover,
                                 fallbackIcon = R.drawable.album, corner = block.corner, circle = false,
                                 modifier = Modifier.weight(1f),
@@ -851,8 +862,8 @@ internal fun PageAlbumsBlock(block: PageBlock.Albums, page: PageContext) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             ) {
-                items.forEach { item ->
-                    MediaCardTile(
+                items.forEachIndexed { i, item ->
+                    if (!templated(SkinTemplate.CARD, item.asItem(), i, Modifier, { page.navController.navigate("album/${Uri.encode(item.id)}") }, item.entity?.let { e -> { openMenu(e) } })) MediaCardTile(
                         title = item.title, subtitle = item.subtitle, cover = item.cover,
                         fallbackIcon = R.drawable.album, corner = block.corner, circle = false,
                         modifier = Modifier.width(140.dp),
@@ -864,8 +875,8 @@ internal fun PageAlbumsBlock(block: PageBlock.Albums, page: PageContext) {
         }
         MediaListLayout.List, MediaListLayout.Compact -> {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items.forEach { item ->
-                    Row(
+                items.forEachIndexed { i, item ->
+                    if (!templated(SkinTemplate.SONG, item.asItem(), i, Modifier.fillMaxWidth(), { page.navController.navigate("album/${Uri.encode(item.id)}") }, item.entity?.let { e -> { openMenu(e) } })) Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -946,8 +957,8 @@ internal fun PageArtistsBlock(block: PageBlock.Artists, page: PageContext) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items.chunked(cols).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        row.forEach { item ->
-                            MediaCardTile(
+                        row.forEachIndexed { i, item ->
+                            if (!templated(SkinTemplate.ARTIST, item.asItem(), i, Modifier.weight(1f), { page.navController.navigate("artist/${Uri.encode(item.id)}") }, item.entity?.let { e -> { openMenu(e) } })) MediaCardTile(
                                 title = item.name, subtitle = null, cover = item.avatar,
                                 fallbackIcon = R.drawable.artist, corner = 16.dp, circle = true,
                                 modifier = Modifier.weight(1f),
@@ -965,8 +976,8 @@ internal fun PageArtistsBlock(block: PageBlock.Artists, page: PageContext) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             ) {
-                items.forEach { item ->
-                    MediaCardTile(
+                items.forEachIndexed { i, item ->
+                    if (!templated(SkinTemplate.ARTIST, item.asItem(), i, Modifier, { page.navController.navigate("artist/${Uri.encode(item.id)}") }, item.entity?.let { e -> { openMenu(e) } })) MediaCardTile(
                         title = item.name, subtitle = null, cover = item.avatar,
                         fallbackIcon = R.drawable.artist, corner = 16.dp, circle = true,
                         modifier = Modifier.width(116.dp),
@@ -978,8 +989,8 @@ internal fun PageArtistsBlock(block: PageBlock.Artists, page: PageContext) {
         }
         MediaListLayout.List, MediaListLayout.Compact -> {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items.forEach { item ->
-                    Row(
+                items.forEachIndexed { i, item ->
+                    if (!templated(SkinTemplate.ARTIST, item.asItem(), i, Modifier.fillMaxWidth(), { page.navController.navigate("artist/${Uri.encode(item.id)}") }, item.entity?.let { e -> { openMenu(e) } })) Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1453,3 +1464,57 @@ private val ZeroIntFlow = MutableStateFlow(0)
 private val EmptyQueueFlow = MutableStateFlow<List<androidx.media3.common.Timeline.Window>>(emptyList())
 private const val FirstSongRows = 30
 private const val MoreSongRows = 50
+
+// ---- chassis (row 3b): the look's item templates on the app's own lists ------------------------
+
+/**
+ * Draws one entry with the highest look's template for [kind] ("song" for lines, "card", "artist").
+ * False when the look has none, so the block draws its own row, exactly as before. A template here
+ * follows the same light-list rules as on shelves.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun templated(
+    kind: String,
+    item: com.mochyy.mochymusic.module.Item,
+    index: Int,
+    modifier: Modifier,
+    tap: () -> Unit,
+    menu: (() -> Unit)?,
+    save: (() -> Unit)? = null,
+): Boolean {
+    val active = com.mochyy.mochymusic.modules.skin.ActiveSkin.templates ?: return false
+    val template = active.templates[kind] ?: return false
+    com.mochyy.mochymusic.ui.blocks.ItemTemplateView(
+        template = template,
+        item = item,
+        cover = item.art,
+        number = index + 1,
+        skin = active.skin,
+        values = active.values,
+        actions = com.mochyy.mochymusic.ui.blocks.ItemActions(tap = tap, menu = menu ?: {}, save = save ?: menu ?: {}),
+        modifier = modifier.combinedClickable(onClick = tap, onLongClick = menu),
+    )
+    return true
+}
+
+/** the app's own entries as plain items, so a template reads them like a module's */
+private fun appRef(id: String) = com.mochyy.mochymusic.module.ItemRef("app", id)
+
+private fun MediaMetadata.asItem() = com.mochyy.mochymusic.module.Item(
+    ref = appRef(id),
+    kind = com.mochyy.mochymusic.module.ItemKind.SONG,
+    title = title,
+    subtitle = artists.joinToString(", ") { it.name },
+    art = thumbnailUrl,
+    durationMs = duration.takeIf { it > 0 }?.let { it * 1000L },
+    explicit = explicit,
+    playable = true,
+    saved = liked,
+)
+
+private fun PlaylistEntry.asItem() = com.mochyy.mochymusic.module.Item(appRef(id), com.mochyy.mochymusic.module.ItemKind.PLAYLIST, title, subtitle, cover)
+
+private fun AlbumEntry.asItem() = com.mochyy.mochymusic.module.Item(appRef(id), com.mochyy.mochymusic.module.ItemKind.ALBUM, title, subtitle, cover)
+
+private fun ArtistEntry.asItem() = com.mochyy.mochymusic.module.Item(appRef(id), com.mochyy.mochymusic.module.ItemKind.ARTIST, name, null, avatar)

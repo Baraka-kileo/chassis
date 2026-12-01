@@ -63,6 +63,7 @@ On the player a page-scoped tap acts like a setting for now (the player has no p
 | Which look | the highest look that has templates (`ActiveSkin.templates`), like its nav bar |
 | Shelves | `BlockShelfView` → `ShelfItems` in `ui/blocks/BlockShelves.kt` |
 | Pages | `BlockPageScreen` (song rows, cards, `header` → `TemplatePage`) |
+| The app's own lists on pages | the `songs` (liked, downloaded, recent, queue, top, library, the page's songs), `playlists`, `albums` and `artists` page blocks: lines use `song`, rows and grids use `card`, artists use `artist` (`ModulePageMediaBlocks.kt`). A takeover of Library, Liked or Downloads can now change the rows, not only the layout. A template's heart likes the song in the app's library |
 | Page state | `PageContext.pageState` and `PageContext.values` in `ModulePageScreen.kt` |
 
 ## Proof
@@ -72,5 +73,17 @@ The showcase module (`docs/modules/showcase`) has all five templates, a big-card
 
 ## Not done yet
 
-Song lists on the app's own screens (Library, local albums) still use Mochy's rows; they get
-templates when those screens become blocks. Search's filter chips are still the app's own.
+Mochy's own screens that no module took over (its Library tabs, local albums) still use Mochy's
+rows; a look changes them by taking the screen over with a page that uses the blocks above.
+Search's filter chips are still the app's own.
+
+## Words, in plain English
+
+| Word | What it means |
+|---|---|
+| Screen | a page in the app |
+| Takeover | a module replaces one of the app's screens with its own |
+| Bricks | the pieces you design with (cover, title, text, button, box, row…), the same as the player's |
+| Template | how one row or card looks, made from bricks |
+| Shelf | a row of items with a title |
+| Slot | a job a module can fill (Home, Search, lyrics, audio…) |
