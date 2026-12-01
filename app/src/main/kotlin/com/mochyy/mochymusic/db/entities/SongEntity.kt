@@ -84,7 +84,7 @@ data class SongEntity(
             CoroutineScope(Dispatchers.IO).launch {
 
                 val addToLibrary = inLibrary == null
-                YouTube.toggleSongLibrary(id, addToLibrary)
+                (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.toggleSongLibrary(id, addToLibrary) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off())
             }
         }
     }

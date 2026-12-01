@@ -183,7 +183,7 @@ fun YouTubePlaylistMenu(
             }
             coroutineScope.launch(Dispatchers.IO) {
                 targetPlaylist.playlist.browseId?.let { playlistId ->
-                    YouTube.addPlaylistToPlaylist(playlistId, targetPlaylist.id)
+                    (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.addPlaylistToPlaylist(playlistId, targetPlaylist.id) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off())
                 }
             }
             allSongs.map { it.id }

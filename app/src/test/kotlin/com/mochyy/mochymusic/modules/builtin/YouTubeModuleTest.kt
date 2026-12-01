@@ -90,7 +90,7 @@ class YouTubeModuleTest {
         val module = YouTubeModule()
         YouTubeModule.isOn = { false }
         assertNull(YouTubeModule.current)
-        assertTrue(YouTubeModule.off<Int>().isFailure)
+        assertTrue(YouTubeModule.off().isFailure)
         YouTubeModule.isOn = { true }
         assertEquals(module, YouTubeModule.current)
 
@@ -103,5 +103,10 @@ class YouTubeModuleTest {
         // a seed with nothing YouTube knows gets no radio, without asking the network
         val none = module.radio(com.mochyy.mochymusic.module.RadioRequest(com.mochyy.mochymusic.module.TrackQuery("x", emptyList())))
         assertTrue(none.tracks.isEmpty())
+    }
+
+    @Test fun savingAnAlbumItNeverShowedIsASafeNo() = runBlocking {
+        // an album is saved by its playlist id, which only an album it showed carries
+        assertTrue(!YouTubeModule().save(ItemRef("youtube-music", "MPRE_unknown"), ItemKind.ALBUM, true))
     }
 }

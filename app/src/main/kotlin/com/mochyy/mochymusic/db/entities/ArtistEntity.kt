@@ -37,7 +37,7 @@ data class ArtistEntity(
         CoroutineScope(Dispatchers.IO).launch {
             val targetChannelId = channelId ?: YouTube.getChannelId(id)
             if (targetChannelId.isNotEmpty()) {
-                YouTube.subscribeChannel(targetChannelId, bookmarkedAt == null)
+                (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.subscribeChannel(targetChannelId, bookmarkedAt == null) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off())
             }
         }
     }

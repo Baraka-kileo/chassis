@@ -30,6 +30,16 @@ service's words; the app shows "Follow" for an artist and "Save" for the rest.
 **Why one `edit` call for web and script modules.** One function (or one POST endpoint) with an
 `action` is easier to write than seven, and a module answers only the actions it has.
 
+## YouTube (row 5)
+
+The built-in YouTube module is a `LibraryEditModule`: save maps to YouTube's like (songs),
+subscribe (artists) and save-to-library (albums, playlists); playlists are the account's
+editable ones. Every YouTube library read and edit in the app (library sync, menus, swipe
+actions, playlist screens, import mirrors, the account page) goes through the module
+(`YouTubeModule.current`, TEMPORARY), so with the module off nothing is sent to YouTube.
+Removing a song from a YouTube playlist needs YouTube's own "set video id", so the plain
+`removeFromPlaylist` says no; the app's own playlist screen still does it.
+
 ## Tests
 
 - `modules/bridge`: every edit crosses the bridge and back (`BridgeTest`).

@@ -473,7 +473,7 @@ class SyncUtils @Inject constructor(
         }
 
         withRetryResult {
-            YouTube.likeVideo(s.id, s.liked)
+            (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.likeVideo(s.id, s.liked) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off())
         }.onSuccess {
             PendingYouTubeLikes.remove(context, listOf(s.id))
             if (s.liked) {
@@ -527,7 +527,7 @@ class SyncUtils @Inject constructor(
                                     donePending += id
                                 }
                                 else -> {
-                                    if (YouTube.likeVideo(id, true).isSuccess) {
+                                    if ((com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.likeVideo(id, true) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).isSuccess) {
                                         pushedLikes += id
                                         donePending += id
                                     } else {
@@ -544,7 +544,7 @@ class SyncUtils @Inject constructor(
                                     donePending += id
                                 }
                                 else -> {
-                                    if (YouTube.likeVideo(id, false).isSuccess) {
+                                    if ((com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.likeVideo(id, false) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).isSuccess) {
                                         pushedUnlikes += id
                                         donePending += id
                                     } else {
@@ -671,7 +671,7 @@ class SyncUtils @Inject constructor(
         updateState { copy(librarySongs = SyncStatus.Syncing, currentOperation = "Syncing library songs") }
 
         withRetryResult {
-            YouTube.library("FEmusic_liked_videos").completed()
+            (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.library("FEmusic_liked_videos") ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).completed()
         }.onSuccess { page ->
             try {
                 val remoteSongs = page.items.filterIsInstance<SongItem>().reversed()
@@ -758,7 +758,7 @@ class SyncUtils @Inject constructor(
         updateState { copy(uploadedSongs = SyncStatus.Syncing, currentOperation = "Syncing uploaded songs") }
 
         withRetryResult {
-            YouTube.library("FEmusic_library_privately_owned_tracks", tabIndex = 1).completed()
+            (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.library("FEmusic_library_privately_owned_tracks", tabIndex = 1) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).completed()
         }.onSuccess { page ->
             try {
                 val remoteSongs = page.items.filterIsInstance<SongItem>().reversed()
@@ -828,7 +828,7 @@ class SyncUtils @Inject constructor(
         updateState { copy(likedAlbums = SyncStatus.Syncing, currentOperation = "Syncing liked albums") }
 
         withRetryResult {
-            YouTube.library("FEmusic_liked_albums").completed()
+            (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.library("FEmusic_liked_albums") ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).completed()
         }.onSuccess { page ->
             try {
                 val remoteAlbums = page.items.filterIsInstance<AlbumItem>().reversed()
@@ -891,7 +891,7 @@ class SyncUtils @Inject constructor(
         updateState { copy(uploadedAlbums = SyncStatus.Syncing, currentOperation = "Syncing uploaded albums") }
 
         withRetryResult {
-            YouTube.library("FEmusic_library_privately_owned_releases").completed()
+            (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.library("FEmusic_library_privately_owned_releases") ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).completed()
         }.onSuccess { page ->
             try {
                 val remoteAlbums = page.items.filterIsInstance<AlbumItem>().reversed()
@@ -954,7 +954,7 @@ class SyncUtils @Inject constructor(
         updateState { copy(artists = SyncStatus.Syncing, currentOperation = "Syncing artist subscriptions") }
 
         withRetryResult {
-            YouTube.library("FEmusic_library_corpus_artists").completed()
+            (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.library("FEmusic_library_corpus_artists") ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).completed()
         }.onSuccess { page ->
             try {
                 val remoteArtists = page.items.filterIsInstance<ArtistItem>()
@@ -1047,7 +1047,7 @@ class SyncUtils @Inject constructor(
         val syncedBrowseIds = HashSet<String>()
 
         withRetryResult {
-            YouTube.library("FEmusic_liked_playlists").completed()
+            (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.library("FEmusic_liked_playlists") ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).completed()
         }.onSuccess { page ->
             try {
                 val allRemotePlaylists = page.items.filterIsInstance<PlaylistItem>()
@@ -1204,7 +1204,7 @@ class SyncUtils @Inject constructor(
                     for (song in remoteSongs) {
                         if (song.id !in pendingRemovals) continue
                         val svid = song.setVideoId
-                        if (svid != null && YouTube.removeFromPlaylist(browseId, song.id, svid).isSuccess) {
+                        if (svid != null && (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.removeFromPlaylist(browseId, song.id, svid) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).isSuccess) {
                             pushedRemovals += song.id
                         } else {
                             failedRemovals += song.id
@@ -1220,7 +1220,7 @@ class SyncUtils @Inject constructor(
                 val pushedAddSetVideoIds = HashMap<String, ArrayDeque<String>>()
                 val pushedAdds = mutableSetOf<String>()
                 if (loggedIn && isEditable && toPushAdds.isNotEmpty()) {
-                    val pushResult = YouTube.addVideosToPlaylistWithSetVideoIds(browseId, toPushAdds)
+                    val pushResult = (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.addVideosToPlaylistWithSetVideoIds(browseId, toPushAdds) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off())
                     if (pushResult.isSuccess) {
                         pushedAdds += toPushAdds
                         pushResult.getOrNull().orEmpty().forEach { (vid, svid) ->

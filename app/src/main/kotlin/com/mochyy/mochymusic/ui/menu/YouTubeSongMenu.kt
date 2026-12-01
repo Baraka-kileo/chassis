@@ -396,7 +396,7 @@ fun YouTubeSongMenu(
                                 },
                                 onClick = {
                                     coroutineScope.launch {
-                                        YouTube.feedback(listOf(song.historyRemoveToken!!))
+                                        (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.feedback(listOf(song.historyRemoveToken!!)) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off())
                                         delay(500)
                                         onHistoryRemoved()
                                         onDismiss()
@@ -446,7 +446,7 @@ fun YouTubeSongMenu(
                                 val isInLibrary = librarySong?.song?.inLibrary != null
 
                                 coroutineScope.launch {
-                                    YouTube.toggleSongLibrary(song.id, !isInLibrary)
+                                    (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.toggleSongLibrary(song.id, !isInLibrary) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off())
                                 }
 
                                 if (isInLibrary) {

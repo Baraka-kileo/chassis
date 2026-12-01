@@ -95,7 +95,7 @@ internal class ImportSteps(
             val pushed = mutableListOf<String>()
             newlyLiked.forEach { id ->
                 coroutineContext.ensureActive()
-                if (YouTube.likeVideo(id, true).isSuccess) pushed += id
+                if ((com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.likeVideo(id, true) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).isSuccess) pushed += id
                 delay(LIKE_DELAY_MS)
             }
             PendingYouTubeLikes.remove(context, pushed)
@@ -225,7 +225,7 @@ internal class ImportSteps(
         val browseId = playlist.browseId
         if (browseId != null && signedIn && added.isNotEmpty()) {
             progress.update { it.copy(currentLabel = "Adding to \"${playlist.name}\" on YouTube") }
-            YouTube.addVideosToPlaylist(browseId, added).onFailure {
+            (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.addVideosToPlaylist(browseId, added) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).onFailure {
                 progress.update { p -> p.copy(youtubeFailures = p.youtubeFailures + playlist.name) }
             }
         }

@@ -1236,7 +1236,7 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun loadAccountPlaylists() {
         val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, true)
-        YouTube.library("FEmusic_liked_playlists").completed().onSuccess {
+        (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.library("FEmusic_liked_playlists") ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).completed().onSuccess {
             accountPlaylists.value = it.items.filterIsInstance<PlaylistItem>().distinctBy { it.id }
                 .filterNot { it.id == "SE" }
                 .filterYoutubeShorts(hideYoutubeShorts).distinctBy { it.id }

@@ -136,7 +136,7 @@ internal suspend fun addToPlaylistKeepingSync(
     val nonLocalIds = database.getSongsByIds(ids).filterNot { it.song.isLocal }.map { it.id }.ifEmpty { ids }
     if (nonLocalIds.isEmpty()) return
 
-    YouTube.addVideosToPlaylistWithSetVideoIds(browseId, nonLocalIds)
+    (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.addVideosToPlaylistWithSetVideoIds(browseId, nonLocalIds) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off())
         .onSuccess { addedPairs ->
             PlaylistAddedHere.confirmAdded(context, playlist.id, nonLocalIds)
             if (addedPairs.isNotEmpty()) {
@@ -182,7 +182,7 @@ internal suspend fun removeFromPlaylistKeepingSync(
         return
     }
 
-    YouTube.removeFromPlaylist(browseId, songId, resolvedSetVideoId)
+    (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.removeFromPlaylist(browseId, songId, resolvedSetVideoId) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off())
         .onSuccess {
             PlaylistAddedHere.confirmRemoved(context, playlistId, listOf(songId))
         }

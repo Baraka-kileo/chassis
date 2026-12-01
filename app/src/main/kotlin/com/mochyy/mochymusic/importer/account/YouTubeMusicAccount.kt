@@ -17,7 +17,7 @@ class YouTubeMusicLibrary(
 ) : AccountLibrary {
 
     override suspend fun playlists(): List<RemotePlaylist> {
-        val page = YouTube.library("FEmusic_liked_playlists").completed().getOrElse {
+        val page = (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.library("FEmusic_liked_playlists") ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).completed().getOrElse {
             throw AccountImportException("Couldn't read your YouTube Music playlists. Check that you're signed in.")
         }
         val result = mutableListOf(RemotePlaylist(LIKED_ID, "Liked music", null, isLiked = true))

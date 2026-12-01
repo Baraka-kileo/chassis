@@ -220,7 +220,7 @@ fun PlaylistMenu(
                         }
 
                         coroutineScope.launch(Dispatchers.IO) {
-                            playlist.playlist.browseId?.let { YouTube.deletePlaylist(it) }
+                            playlist.playlist.browseId?.let { (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.deletePlaylist(it) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()) }
                             // Its generated or picked cover is no use to anyone now.
                             PlaylistCoverStore.deleteStale(context.applicationContext, playlist.id, null)
                         }

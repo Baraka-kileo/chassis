@@ -96,6 +96,10 @@ YouTube only through its module (player queues, the music service, Home's recomm
 song menu, links opened in the app). The YouTube module is also a radio module for any seed with
 a video id. Lyrics from YouTube stay with the lyrics job.
 
+**Row 5 status:** every YouTube library read and edit (50 places: sync, likes, follows, saves,
+playlist create/add/remove/move/rename/delete, swipe actions, menus, the account page, import
+mirrors) goes through the module, and the module speaks the plain saving job too.
+
 ### Step 7: neutral songs
 
 The song table and the player learn "which module, which ticket" next to the id. Old songs

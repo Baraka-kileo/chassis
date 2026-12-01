@@ -91,7 +91,7 @@ fun CreatePlaylistDialog(
                                 val browseId = when {
                                     form.sync && signedIn ->
                                         // a failed YouTube create still leaves the user a local playlist
-                                        runCatching { YouTube.createPlaylist(name) }.getOrNull()
+                                        runCatching { (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current ?: error("The YouTube Music module is off")).createPlaylist(name) }.getOrNull()
                                     form.sync -> {
                                         Timber.tag("CreatePlaylistDialog").w("Not signed in")
                                         form.busy = false

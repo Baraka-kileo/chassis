@@ -48,7 +48,7 @@ data class AlbumEntity(
     fun toggleLike() = localToggleLike().also {
         CoroutineScope(Dispatchers.IO).launch {
             if (playlistId != null)
-                YouTube.likePlaylist(playlistId, bookmarkedAt == null)
+                (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.likePlaylist(playlistId, bookmarkedAt == null) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off())
         }
     }
 }

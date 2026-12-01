@@ -99,7 +99,7 @@ fun PopupSheetState.showEditPlaylistSheet(
                                 PlaylistCoverStore.deleteStale(appContext, playlist.id, thumbnail)
                             }
                             if (titleChanged) {
-                                current.browseId?.let { runCatching { YouTube.renamePlaylist(it, name) } }
+                                current.browseId?.let { runCatching { (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.renamePlaylist(it, name) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()) } }
                             }
 
                             withContext(Dispatchers.Main) { sheet?.dismiss() }

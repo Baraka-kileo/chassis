@@ -154,7 +154,7 @@ fun YouTubeAlbumMenu(
             coroutineScope.launch(Dispatchers.IO) {
                 playlist.playlist.browseId?.let { playlistId ->
                     album?.album?.playlistId?.let { addPlaylistId ->
-                        YouTube.addPlaylistToPlaylist(playlistId, addPlaylistId)
+                        (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.addPlaylistToPlaylist(playlistId, addPlaylistId) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off())
                     }
                 }
             }

@@ -41,7 +41,7 @@ class AccountViewModel @Inject constructor(
 
     private suspend fun loadPlaylists() {
         val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, true)
-        YouTube.library("FEmusic_liked_playlists").completed().onSuccess {
+        (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.library("FEmusic_liked_playlists") ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).completed().onSuccess {
             playlists.value = it.items.filterIsInstance<PlaylistItem>()
                 .filterNot { it.id == "SE" }
                 .filterYoutubeShorts(hideYoutubeShorts)
@@ -53,12 +53,12 @@ class AccountViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             loadPlaylists()
-            YouTube.library("FEmusic_liked_albums").completed().onSuccess {
+            (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.library("FEmusic_liked_albums") ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).completed().onSuccess {
                 albums.value = it.items.filterIsInstance<AlbumItem>()
             }.onFailure {
                 reportException(it)
             }
-            YouTube.library("FEmusic_library_corpus_artists").completed().onSuccess {
+            (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.library("FEmusic_library_corpus_artists") ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).completed().onSuccess {
                 artists.value = it.items.filterIsInstance<ArtistItem>().map { artist ->
                     artist.copy(
                         thumbnail = artist.thumbnail?.resize(1200, 1200)

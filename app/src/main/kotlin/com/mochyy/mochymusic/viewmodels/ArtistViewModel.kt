@@ -239,7 +239,7 @@ class ArtistViewModel @Inject constructor(
         val target = _subscribed.value != true
         _subscribed.value = target
         viewModelScope.launch(Dispatchers.IO) {
-            YouTube.subscribeChannel(channelId, target).onFailure {
+            (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.subscribeChannel(channelId, target) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).onFailure {
                 _subscribed.value = !target
                 reportException(it)
             }

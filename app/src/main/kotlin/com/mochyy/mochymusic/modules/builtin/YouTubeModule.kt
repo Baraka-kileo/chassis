@@ -22,6 +22,7 @@ import com.mochyy.mochymusic.module.ModuleFeature
 import com.mochyy.mochymusic.module.ModuleField
 import com.mochyy.mochymusic.module.ModuleFields
 import com.mochyy.mochymusic.module.ModuleHost
+import com.mochyy.mochymusic.module.LibraryEditModule
 import com.mochyy.mochymusic.module.ModuleInfo
 import com.mochyy.mochymusic.module.PlayableTrack
 import com.mochyy.mochymusic.module.RadioModule
@@ -58,11 +59,11 @@ import com.music.innertube.pages.SearchResult
 import com.music.innertube.pages.SearchSummaryPage
 import java.util.concurrent.ConcurrentHashMap
 
-class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, PageModule, RadioModule, ModuleFields, LegacyItems {
+class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, PageModule, RadioModule, LibraryEditModule, ModuleFields, LegacyItems {
 
     init { instance = this }
 
-    override val adds: Set<ModuleFeature> = setOf(ModuleFeature.Home, ModuleFeature.Search, ModuleFeature.Pages, ModuleFeature.Radio)
+    override val adds: Set<ModuleFeature> = setOf(ModuleFeature.Home, ModuleFeature.Search, ModuleFeature.Pages, ModuleFeature.Radio, ModuleFeature.LibraryEdits)
 
     override val info = ModuleInfo(
         id = Id,
@@ -233,6 +234,57 @@ class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, PageModule,
         return RadioResult(tracks, result.continuation)
     }
 
+    // ---- Library and saving (row 5) ----
+    // TEMPORARY, like [homePage]: the account's library and every edit, for the app's own library
+    // sync, menus and playlist screens. They need a signed-in YouTube account, as before.
+
+    suspend fun library(browseId: String, tabIndex: Int = 0) = YouTube.library(browseId, tabIndex)
+    suspend fun libraryContinuation(continuation: String) = YouTube.libraryContinuation(continuation)
+    suspend fun likeVideo(videoId: String, like: Boolean) = YouTube.likeVideo(videoId, like)
+    suspend fun likePlaylist(playlistId: String, like: Boolean) = YouTube.likePlaylist(playlistId, like)
+    suspend fun subscribeChannel(channelId: String, subscribe: Boolean) = YouTube.subscribeChannel(channelId, subscribe)
+    suspend fun toggleSongLibrary(videoId: String, addToLibrary: Boolean) = YouTube.toggleSongLibrary(videoId, addToLibrary)
+    suspend fun feedback(tokens: List<String>) = YouTube.feedback(tokens)
+    fun createPlaylist(title: String) = YouTube.createPlaylist(title)
+    suspend fun addToPlaylist(playlistId: String, videoId: String) = YouTube.addToPlaylist(playlistId, videoId)
+    suspend fun addVideosToPlaylist(playlistId: String, videoIds: List<String>, batchSize: Int = 50) =
+        YouTube.addVideosToPlaylist(playlistId, videoIds, batchSize)
+    suspend fun addVideosToPlaylistWithSetVideoIds(playlistId: String, videoIds: List<String>, batchSize: Int = 50) =
+        YouTube.addVideosToPlaylistWithSetVideoIds(playlistId, videoIds, batchSize)
+    suspend fun addPlaylistToPlaylist(playlistId: String, addPlaylistId: String) = YouTube.addPlaylistToPlaylist(playlistId, addPlaylistId)
+    suspend fun removeFromPlaylist(playlistId: String, videoId: String, setVideoId: String) =
+        YouTube.removeFromPlaylist(playlistId, videoId, setVideoId)
+    suspend fun moveSongPlaylist(playlistId: String, setVideoId: String, successorSetVideoId: String?) =
+        YouTube.moveSongPlaylist(playlistId, setVideoId, successorSetVideoId)
+    suspend fun renamePlaylist(playlistId: String, name: String) = YouTube.renamePlaylist(playlistId, name)
+    suspend fun deletePlaylist(playlistId: String) = YouTube.deletePlaylist(playlistId)
+
+    // the same, as the plain saving job every module speaks (LibraryEdits)
+    override suspend fun save(ref: ItemRef, kind: String, saved: Boolean): Boolean = when (kind) {
+        ItemKind.SONG, ItemKind.VIDEO -> likeVideo(ref.id, saved).isSuccess
+        ItemKind.ARTIST -> subscribeChannel(ref.id, saved).isSuccess
+        ItemKind.ALBUM -> (items[ref.id] as? AlbumItem)?.playlistId?.let { likePlaylist(it, saved).isSuccess } ?: false
+        else -> likePlaylist(ref.id.removePrefix("VL"), saved).isSuccess
+    }
+
+    override suspend fun playlists(): List<Item> =
+        library("FEmusic_liked_playlists").getOrNull()?.items.orEmpty()
+            .filterIsInstance<PlaylistItem>().filter { it.isEditable }
+            .onEach(::remember).map(::item)
+
+    override suspend fun addToPlaylist(playlist: ItemRef, songs: List<ItemRef>): Boolean =
+        addVideosToPlaylist(playlist.id.removePrefix("VL"), songs.map { it.id }).isSuccess
+
+    override suspend fun createPlaylist(title: String, songs: List<ItemRef>): ItemRef? {
+        val id = runCatching { createPlaylist(title) }.getOrNull() ?: return null
+        if (songs.isNotEmpty()) addVideosToPlaylist(id, songs.map { it.id })
+        return ItemRef(Id, id)
+    }
+
+    override suspend fun renamePlaylist(playlist: ItemRef, title: String): Boolean = renamePlaylist(playlist.id.removePrefix("VL"), title).isSuccess
+
+    override suspend fun deletePlaylist(playlist: ItemRef): Boolean = deletePlaylist(playlist.id.removePrefix("VL")).isSuccess
+
     private fun remember(item: YTItem) { items[item.id] = item }
 
     override fun legacyItem(ref: ItemRef): Any? = items[ref.id]
@@ -269,7 +321,7 @@ class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, PageModule,
         )
 
         /** what a screen gets while the YouTube module is off: a failure, so it shows its "couldn't load" state */
-        fun <T> off(): Result<T> = Result.failure(IllegalStateException("The YouTube Music module is off"))
+        fun off(): Result<Nothing> = Result.failure(IllegalStateException("The YouTube Music module is off"))
         const val FillSearch = "fillSearch"
 
         /** the app's filters are kinds of item; YouTube calls them search filters */

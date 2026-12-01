@@ -3171,7 +3171,7 @@ class MusicService :
                 val token = if (isInLibrary) it.song.libraryRemoveToken else it.song.libraryAddToken
 
                 token?.let { feedbackToken ->
-                    YouTube.feedback(listOf(feedbackToken))
+                    (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.feedback(listOf(feedbackToken)) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off())
                 }
 
                 database.query {

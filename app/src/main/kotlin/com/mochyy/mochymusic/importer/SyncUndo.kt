@@ -75,7 +75,7 @@ object SyncUndo {
         var failed = 0
         if (withYouTube) {
             journal.pushedLikes.forEach { id ->
-                if (YouTube.likeVideo(id, false).isFailure) failed++
+                if ((com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.likeVideo(id, false) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).isFailure) failed++
                 delay(LIKE_DELAY_MS)
             }
         }

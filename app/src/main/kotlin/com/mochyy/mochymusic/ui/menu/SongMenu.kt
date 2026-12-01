@@ -550,7 +550,7 @@ fun SongMenu(
 
                                 token?.let {
                                     coroutineScope.launch {
-                                        YouTube.feedback(listOf(it))
+                                        (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.feedback(listOf(it)) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off())
                                     }
                                 }
 

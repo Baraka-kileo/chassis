@@ -311,7 +311,7 @@ fun SelectionSongMenu(
                                     coroutineScope.launch {
 
                                         songSelection.forEach { song ->
-                                            YouTube.toggleSongLibrary(song.id, false)
+                                            (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.toggleSongLibrary(song.id, false) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off())
                                         }
                                     }
                                 } else {
@@ -325,7 +325,7 @@ fun SelectionSongMenu(
 
                                         songSelection.filter { it.song.inLibrary == null }
                                             .forEach { song ->
-                                                YouTube.toggleSongLibrary(song.id, true)
+                                                (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.toggleSongLibrary(song.id, true) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off())
                                             }
                                     }
                                 }

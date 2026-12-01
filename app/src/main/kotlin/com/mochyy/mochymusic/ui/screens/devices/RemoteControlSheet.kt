@@ -456,7 +456,7 @@ private fun SaveToPlaylist(song: MediaMetadata?, onDone: (Boolean) -> Unit) {
             val picked = song ?: return@AddToPlaylistDialog emptyList()
             database.withTransaction { insert(picked) }
             playlist.playlist.browseId?.let { browseId ->
-                scope.launch(Dispatchers.IO) { runCatching { YouTube.addToPlaylist(browseId, picked.id) } }
+                scope.launch(Dispatchers.IO) { runCatching { (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.addToPlaylist(browseId, picked.id) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()) } }
             }
             added = true
             listOf(picked.id)
