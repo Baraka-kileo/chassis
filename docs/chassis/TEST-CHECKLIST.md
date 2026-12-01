@@ -13,6 +13,8 @@ works. When something fails, write what you saw next to it (or send a screenshot
   `https://raw.githubusercontent.com/Baraka-kileo/chassis/proof/home-block/docs/modules/sample-home-page/manifest.json`
 - Showcase (everything at once):
   `https://raw.githubusercontent.com/Baraka-kileo/chassis/proof/home-block/docs/modules/showcase/manifest.json`
+- Design tour (cards, space, colours, lists; JSON only):
+  `https://raw.githubusercontent.com/Baraka-kileo/chassis/proof/home-block/docs/modules/design-tour/manifest.json`
 - The JSON sample and the sample app are both called "Sample shelves". Turn on one at a time.
 
 Legend: ✅ passed on a phone · ⬜ not tested yet
@@ -138,3 +140,16 @@ Turn off the other samples and looks. Add the showcase (link at the top) and tur
 - ⬜ Turn the showcase module off: rows, cards and page tops are Mochy's own again
 - ⬜ Showcase tab → "Recently played": the songs use the showcase's song line (cover, heart, ⋮);
   "Your playlists" are the showcase's cards. Tap a heart: the song is liked in your library
+
+## 14. The design tour (turn off the showcase first)
+- ⬜ A "Tour" tab is in the nav bar. It opens "Design tour"
+- ⬜ 1. Cards: plain, glass, gradient with a border; the last card opens "Card lab"
+- ⬜ Card lab: corners 0/12/40, padding 4/20/40, three borders, three glass strengths
+- ⬜ 2. Space: the gaps between the lines grow (8, 32, 64); the two rows of A B C have different gaps
+- ⬜ 3. Buttons: filled, outline, glass, gradient and square; each one does something
+- ⬜ 4. A stack: text on top of a blur
+- ⬜ 5. The List / Row / Grid / Compact tabs change how your recent songs show, in round-cover rows and cards
+- ⬜ 6. "Show the secret card" shows a yellow card; leave the page and come back: it is hidden again
+- ⬜ Now playing, stats and pinned songs show; "Show the live blocks" off hides them
+- ⬜ 7. Accent colour and cover corners change the whole app
+

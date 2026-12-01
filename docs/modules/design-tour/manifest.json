@@ -1,0 +1,223 @@
+{
+  "id": "design-tour",
+  "name": "Design tour",
+  "version": "1.0",
+  "description": "A tour of what a module maker can design, with no code: cards, spacing, colours, glass, buttons, rows, lists of your own songs and playlists, and settings that change the page. Only JSON. Built on Mochy Music by realidkroo.",
+  "author": "Chassis (a fork of Mochy Music by realidkroo)",
+
+  "settings": [
+    { "key": "accent", "label": "Accent colour", "type": "select", "default": "violet",
+      "description": "Changes the colour of the whole app.",
+      "options": [
+        { "value": "violet", "label": "Violet", "look": { "accentColor": "#B388FF" } },
+        { "value": "mint", "label": "Mint", "look": { "accentColor": "#64FFDA" } },
+        { "value": "amber", "label": "Amber", "look": { "accentColor": "#FFC857" } }
+      ] },
+    { "key": "covers", "label": "Cover corners", "type": "select", "default": "soft",
+      "options": [
+        { "value": "sharp", "label": "Sharp", "look": { "thumbnailCornerRadius": "2" } },
+        { "value": "soft", "label": "Soft", "look": { "thumbnailCornerRadius": "14" } },
+        { "value": "round", "label": "Round", "look": { "thumbnailCornerRadius": "32" } }
+      ] },
+    { "key": "listStyle", "label": "How your songs show", "type": "select", "default": "list",
+      "options": [
+        { "value": "list", "label": "List" },
+        { "value": "row", "label": "Row" },
+        { "value": "grid", "label": "Grid" },
+        { "value": "compact", "label": "Compact" }
+      ] },
+    { "key": "showLive", "label": "Show the live blocks", "type": "toggle", "default": "true",
+      "description": "Now playing, your stats and your pinned songs." }
+  ],
+
+  "templates": {
+    "song": { "blocks": [
+      { "type": "box", "direction": "row", "gap": 12, "padding": 10, "corner": 18, "fill": "#12FFFFFF", "blocks": [
+        { "type": "cover", "width": 48, "height": 48, "corner": 24 },
+        { "type": "column", "gap": 2, "blocks": [
+          { "type": "title", "size": 15, "weight": "bold", "lines": 1 },
+          { "type": "artist", "size": 12, "lines": 1, "color": "inkSoft" }
+        ] },
+        { "type": "button", "action": "like", "size": 34 },
+        { "type": "button", "action": "menu", "size": 34 }
+      ] }
+    ] },
+    "card": { "width": 140, "blocks": [
+      { "type": "cover", "size": 1, "corner": 30 },
+      { "type": "space", "size": 4 },
+      { "type": "title", "size": 13, "weight": "bold", "lines": 1, "align": "center" },
+      { "type": "artist", "size": 11, "lines": 1, "align": "center", "color": "inkSoft" }
+    ] },
+    "artist": { "width": 104, "blocks": [
+      { "type": "cover", "shape": "circle", "size": 1 },
+      { "type": "title", "size": 13, "lines": 1, "align": "center" }
+    ] }
+  },
+
+  "bar": {
+    "tabs": [
+      { "tab": "home", "label": "Home" },
+      { "tab": "search", "label": "Search" },
+      { "page": "tour", "label": "Tour" },
+      { "tab": "library", "label": "Library" },
+      { "tab": "settings", "label": "Settings" }
+    ],
+    "labels": "selected",
+    "indicator": { "type": "pill", "color": "#2AFFFFFF" },
+    "glass": true
+  },
+
+  "pages": [
+    {
+      "id": "tour",
+      "title": "Design tour",
+      "subtitle": "What you can design without code",
+      "inSettings": true,
+      "header": false,
+      "background": { "colors": ["#1A1030", "#06060C"], "gradient": "vertical" },
+      "blocks": [
+        { "type": "heading", "text": "Design tour" },
+        { "type": "text", "text": "Everything on this page is one JSON file. No code. Each part below shows one thing a module maker can change." },
+
+        { "type": "space", "size": 8 },
+        { "type": "heading", "text": "1. Cards" },
+        { "type": "card", "blocks": [
+          { "type": "heading", "text": "A plain card" },
+          { "type": "text", "text": "The default: a soft corner and some padding." }
+        ] },
+        { "type": "card", "glass": 22, "blocks": [
+          { "type": "heading", "text": "A glass card" },
+          { "type": "text", "text": "\"glass\": 22 blurs what is behind it." }
+        ] },
+        { "type": "card", "colors": ["#66B388FF", "#3364FFDA"], "corner": 30, "stroke": 1, "strokeColor": "#55FFFFFF", "blocks": [
+          { "type": "heading", "text": "Colours, a border, round corners" },
+          { "type": "text", "text": "Two colours make a gradient. \"stroke\" draws the border." }
+        ] },
+        { "type": "card", "glass": 18, "corner": 8, "page": "card-lab", "blocks": [
+          { "type": "heading", "text": "A card you can tap →" },
+          { "type": "text", "text": "Opens the card lab: corners, padding and borders side by side." }
+        ] },
+
+        { "type": "space", "size": 8 },
+        { "type": "heading", "text": "2. Space" },
+        { "type": "text", "text": "A \"space\" block puts a gap of any size between blocks. Below: 8, then 32, then 64." },
+        { "type": "divider" },
+        { "type": "space", "size": 8 },
+        { "type": "divider" },
+        { "type": "space", "size": 32 },
+        { "type": "divider" },
+        { "type": "space", "size": 64 },
+        { "type": "divider" },
+        { "type": "text", "text": "Rows have a gap too. Gap 4, then gap 24:" },
+        { "type": "row", "gap": 4, "blocks": [
+          { "type": "card", "colors": ["#40B388FF"], "padding": 10, "blocks": [ { "type": "text", "text": "A" } ] },
+          { "type": "card", "colors": ["#40B388FF"], "padding": 10, "blocks": [ { "type": "text", "text": "B" } ] },
+          { "type": "card", "colors": ["#40B388FF"], "padding": 10, "blocks": [ { "type": "text", "text": "C" } ] }
+        ] },
+        { "type": "row", "gap": 24, "blocks": [
+          { "type": "card", "colors": ["#4064FFDA"], "padding": 10, "blocks": [ { "type": "text", "text": "A" } ] },
+          { "type": "card", "colors": ["#4064FFDA"], "padding": 10, "blocks": [ { "type": "text", "text": "B" } ] },
+          { "type": "card", "colors": ["#4064FFDA"], "padding": 10, "blocks": [ { "type": "text", "text": "C" } ] }
+        ] },
+
+        { "type": "space", "size": 8 },
+        { "type": "heading", "text": "3. Buttons" },
+        { "type": "row", "gap": 10, "blocks": [
+          { "type": "actionButton", "text": "Filled", "action": "play" },
+          { "type": "actionButton", "text": "Outline", "action": "shuffle", "filled": false },
+          { "type": "actionButton", "text": "Glass", "sheet": "sleepTimer", "glass": 18 }
+        ] },
+        { "type": "row", "gap": 10, "blocks": [
+          { "type": "actionButton", "text": "Gradient", "sheet": "speed", "colors": ["#FF6B9D", "#B388FF"], "corner": 8 },
+          { "type": "actionButton", "text": "Square", "sheet": "output", "corner": 0 }
+        ] },
+
+        { "type": "space", "size": 8 },
+        { "type": "heading", "text": "4. Blur and layers" },
+        { "type": "stack", "height": 120, "align": "bottom", "blocks": [
+          { "type": "blur", "height": 120, "radius": 30, "direction": "bottom", "colors": ["#00000000", "#AA1A1030"], "corner": 26 },
+          { "type": "column", "gap": 2, "blocks": [
+            { "type": "heading", "text": "A stack" },
+            { "type": "text", "text": "Blocks on top of each other: a blur, then this text." }
+          ] }
+        ] },
+
+        { "type": "space", "size": 8 },
+        { "type": "heading", "text": "5. Your songs, in this module's rows" },
+        { "type": "text", "text": "Pick a style. The rows and cards are this module's own design (its \"templates\")." },
+        { "type": "tabs", "key": "listStyle", "glass": 16, "tabs": [
+          { "value": "list", "label": "List" },
+          { "value": "row", "label": "Row" },
+          { "value": "grid", "label": "Grid" },
+          { "value": "compact", "label": "Compact" }
+        ] },
+        { "type": "songs", "when": "listStyle=list", "source": "recent", "limit": 8, "layout": "list",
+          "empty": "Play a few songs and they show here." },
+        { "type": "songs", "when": "listStyle=row", "source": "recent", "limit": 12, "layout": "row",
+          "empty": "Play a few songs and they show here." },
+        { "type": "songs", "when": "listStyle=grid", "source": "recent", "limit": 6, "layout": "grid",
+          "empty": "Play a few songs and they show here." },
+        { "type": "songs", "when": "listStyle=compact", "source": "recent", "limit": 8, "layout": "compact",
+          "empty": "Play a few songs and they show here." },
+        { "type": "heading", "text": "Your playlists" },
+        { "type": "playlists", "source": "library", "layout": "row", "limit": 10,
+          "empty": "Make a playlist and it shows here." },
+        { "type": "heading", "text": "Your artists" },
+        { "type": "artists", "source": "library", "layout": "row", "limit": 12,
+          "empty": "Like a song and its artist shows here." },
+
+        { "type": "space", "size": 8 },
+        { "type": "heading", "text": "6. Show and hide" },
+        { "type": "actionButton", "text": "Show the secret card", "toggle": "secret", "scope": "page", "glass": 14 },
+        { "type": "card", "when": "secret", "colors": ["#55FFC857"], "blocks": [
+          { "type": "heading", "text": "Here it is" },
+          { "type": "text", "text": "A button can show or hide a block. This one forgets when you leave the page (\"scope\": \"page\")." }
+        ] },
+
+        { "type": "nowPlaying", "when": "showLive", "glass": 22, "showControls": true },
+        { "type": "stats", "when": "showLive", "glass": 18 },
+        { "type": "speedDial", "when": "showLive", "columns": 3, "limit": 6,
+          "empty": "Pin songs and they show here." },
+
+        { "type": "space", "size": 8 },
+        { "type": "heading", "text": "7. Settings that change the app" },
+        { "type": "card", "glass": 18, "blocks": [
+          { "type": "setting", "key": "accent" },
+          { "type": "setting", "key": "covers" },
+          { "type": "setting", "key": "showLive" }
+        ] },
+        { "type": "appSetting", "key": "blur", "glass": 18 },
+        { "type": "space", "size": 24 }
+      ]
+    },
+    {
+      "id": "card-lab",
+      "title": "Card lab",
+      "background": { "colors": ["#101820", "#05070A"], "gradient": "vertical" },
+      "blocks": [
+        { "type": "heading", "text": "Corners" },
+        { "type": "row", "gap": 10, "blocks": [
+          { "type": "card", "corner": 0, "colors": ["#40B388FF"], "blocks": [ { "type": "text", "text": "0" } ] },
+          { "type": "card", "corner": 12, "colors": ["#40B388FF"], "blocks": [ { "type": "text", "text": "12" } ] },
+          { "type": "card", "corner": 40, "colors": ["#40B388FF"], "blocks": [ { "type": "text", "text": "40" } ] }
+        ] },
+        { "type": "heading", "text": "Padding" },
+        { "type": "row", "gap": 10, "blocks": [
+          { "type": "card", "padding": 4, "colors": ["#4064FFDA"], "blocks": [ { "type": "text", "text": "4" } ] },
+          { "type": "card", "padding": 20, "colors": ["#4064FFDA"], "blocks": [ { "type": "text", "text": "20" } ] },
+          { "type": "card", "padding": 40, "colors": ["#4064FFDA"], "blocks": [ { "type": "text", "text": "40" } ] }
+        ] },
+        { "type": "heading", "text": "Borders" },
+        { "type": "row", "gap": 10, "blocks": [
+          { "type": "card", "stroke": 1, "strokeColor": "#88FFFFFF", "blocks": [ { "type": "text", "text": "Thin" } ] },
+          { "type": "card", "stroke": 3, "strokeColor": "#FFC857", "blocks": [ { "type": "text", "text": "Thick" } ] },
+          { "type": "card", "stroke": 2, "strokeColor": "#FF6B9D", "glass": 20, "blocks": [ { "type": "text", "text": "Glass" } ] }
+        ] },
+        { "type": "heading", "text": "Glass strength" },
+        { "type": "card", "glass": 4, "blocks": [ { "type": "text", "text": "glass 4: a light blur" } ] },
+        { "type": "card", "glass": 30, "blocks": [ { "type": "text", "text": "glass 30: a strong blur" } ] },
+        { "type": "card", "glass": 30, "progressive": "bottom", "blocks": [ { "type": "text", "text": "glass 30, fading to the bottom" } ] }
+      ]
+    }
+  ]
+}
