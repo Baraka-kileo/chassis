@@ -11,7 +11,9 @@ import com.music.innertube.models.YTItem
 import com.music.innertube.models.filterExplicit
 import com.music.innertube.models.filterVideoSongs
 import com.music.innertube.utils.YouTubeUrlParser
+import com.mochyy.mochymusic.blocks.SearchBlock
 import com.mochyy.mochymusic.constants.HideExplicitKey
+import com.mochyy.mochymusic.modules.builtin.YouTubeModule
 import com.mochyy.mochymusic.constants.HideVideoSongsKey
 import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.db.entities.SearchHistory
@@ -35,6 +37,7 @@ class OnlineSearchSuggestionViewModel
 constructor(
     @ApplicationContext val context: Context,
     database: MusicDatabase,
+    private val searchBlock: SearchBlock,
 ) : ViewModel() {
     val query = MutableStateFlow("")
     private val _viewState = MutableStateFlow(SearchSuggestionViewState())
@@ -71,7 +74,9 @@ constructor(
                         val parsedUrl = YouTubeUrlParser.parse(query)
                         val parsedItem = if (parsedUrl != null) fetchParsedUrlItem(parsedUrl) else null
 
-                        val result = if (parsedUrl != null) null else YouTube.searchSuggestions(query).getOrNull()
+                        // YouTube's suggestions come from its module (roadmap step 6), the other modules' follow
+                        val result = if (parsedUrl != null) null else searchBlock.youTube()?.suggestionsPage(query)?.getOrNull()
+                        val fromModules = if (parsedUrl != null) emptyList() else searchBlock.suggestions(query, except = setOf(YouTubeModule.Id))
                         val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                         val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
 
@@ -82,14 +87,12 @@ constructor(
                                 SearchSuggestionViewState(
                                     history = history,
                                     suggestions =
-                                    result
-                                        ?.queries
-                                        ?.filter { suggestionQuery ->
+                                    (result?.queries.orEmpty() + fromModules)
+                                        .filter { suggestionQuery ->
                                             history.none { it.query == suggestionQuery }
                                         }
                                         // a suggestion repeated twice gave two rows the same key and closed the app
-                                        ?.distinct()
-                                        .orEmpty(),
+                                        .distinct(),
                                     items = listOfNotNull(parsedItem) +
                                     result
                                         ?.recommendedItems

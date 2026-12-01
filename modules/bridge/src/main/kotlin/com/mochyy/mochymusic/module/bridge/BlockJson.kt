@@ -68,6 +68,12 @@ object BlockJson {
     }
 
     /** a plain list of items, {"items": [...]}, for example the person's playlists; anything unreadable is none */
+    /** `{"suggestions": ["…"]}`: what to search, trimmed, short and without repeats */
+    fun suggestions(text: String): List<String> =
+        ((Wire.parse(text) as? JsonObject)?.get("suggestions") as? JsonArray).orEmpty()
+            .mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { p -> p.isString }?.content?.trim()?.take(Wire.MaxSuggestionChars)?.takeIf(String::isNotEmpty) }
+            .distinct().take(Wire.MaxSuggestions)
+
     fun items(text: String, moduleId: String, art: (String?) -> String? = { it }): List<Item> {
         val list = (Wire.parse(text) as? JsonObject)?.get("items") as? JsonArray ?: return emptyList()
         return Wire.itemsOf(JsonArray(list.map { (it as? JsonObject)?.let(::withRef) ?: it }))

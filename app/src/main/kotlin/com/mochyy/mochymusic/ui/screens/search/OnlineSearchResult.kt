@@ -169,7 +169,7 @@ fun OnlineSearchResult(
             val last = info.visibleItemsInfo.lastOrNull()?.index ?: 0
             last >= info.totalItemsCount - 4
         }.collect { nearEnd ->
-            if (nearEnd && itemsPage?.continuation != null) viewModel.loadMore()
+            if (nearEnd && (itemsPage?.continuation != null || viewModel.modulesHaveMore)) viewModel.loadMore()
         }
     }
 
@@ -340,6 +340,18 @@ fun OnlineSearchResult(
                         }
                     }
                 } else {
+                    // the modules' results of this kind, over YouTube's (Search block)
+                    viewModel.moduleFiltered.forEachIndexed { index, placed ->
+                        item(key = "block_filtered_${index}_${placed.key}", contentType = "blockShelf") {
+                            BlockShelfView(
+                                shelf = placed.shelf,
+                                onTap = openTicket,
+                                onMore = placed.shelf.more?.let { more -> { navController.navigate(BlockRoutes.page(more)) } },
+                                caption = moduleName(placed.moduleId),
+                            )
+                            Spacer(modifier = Modifier.height(18.dp))
+                        }
+                    }
                     val page = itemsPage
                     if (page == null) {
                         item(key = "filter_loading") {
@@ -350,7 +362,7 @@ fun OnlineSearchResult(
                                 SearchLoadingDots()
                             }
                         }
-                    } else if (page.items.isEmpty()) {
+                    } else if (page.items.isEmpty() && viewModel.moduleFiltered.isEmpty()) {
                         item(key = "filter_empty") {
                             Box(
                                 modifier = Modifier.fillMaxWidth().height(220.dp),

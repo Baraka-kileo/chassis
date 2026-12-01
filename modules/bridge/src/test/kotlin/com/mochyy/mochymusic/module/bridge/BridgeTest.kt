@@ -271,6 +271,9 @@ class BridgeTest {
         assertTrue(module.renamePlaylist(mine.ref, "Ours"))
         assertEquals("Ours", module.playlists().single().title)
         assertTrue(!module.deletePlaylist(mine.ref))
+
+        // suggestions cross too, trimmed and without repeats
+        assertEquals(listOf("abba live", "abba remix"), module.suggestions("abba"))
     }
 
     @Test

@@ -15,6 +15,7 @@ import com.mochyy.mochymusic.module.ItemRef
 import com.mochyy.mochymusic.module.PageModule
 import com.mochyy.mochymusic.module.PageResult
 import com.mochyy.mochymusic.module.SearchModule
+import com.mochyy.mochymusic.module.SearchSuggestModule
 import com.mochyy.mochymusic.module.LibraryModule
 import com.mochyy.mochymusic.module.LibraryEditModule
 import com.mochyy.mochymusic.module.Item
@@ -78,7 +79,7 @@ internal class WebModule(
     // the pictures and fonts a zip brought, when it came as one
     files: File? = null,
 ) : SourceModule, LyricsModule, LookModule, MetadataModule, ModuleArt, ModuleFields, SkinSource, FieldRanges,
-    HomeModule, PageModule, PlayModule, SearchModule, LibraryModule, RadioModule, LibraryEditModule {
+    HomeModule, PageModule, PlayModule, SearchModule, SearchSuggestModule, LibraryModule, RadioModule, LibraryEditModule {
 
     private val siteName = runCatching { URI(base).host }.getOrNull().orEmpty()
 
@@ -424,6 +425,13 @@ internal class WebModule(
             listOfNotNull("q" to request.query, request.cursor?.let { "cursor" to it }, request.chip?.let { "chip" to it }),
         ) ?: return HomeResult(emptyList())
         return BlockJson.home(text, info.id, ::safeArt)
+    }
+
+    // what to search while the person types: suggest?q= → {"suggestions": [...]}
+    override suspend fun suggestions(query: String): List<String> {
+        if (!manifest.hasSuggest) return emptyList()
+        val text = answer("suggest", "suggest", listOf("q" to query)) ?: return emptyList()
+        return BlockJson.suggestions(text)
     }
 
     override suspend fun library(request: LibraryRequest): HomeResult {

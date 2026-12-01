@@ -19,6 +19,7 @@ import com.mochyy.mochymusic.module.ModuleFields
 import com.mochyy.mochymusic.module.ModuleHost
 import com.mochyy.mochymusic.module.HomeModule
 import com.mochyy.mochymusic.module.SearchModule
+import com.mochyy.mochymusic.module.SearchSuggestModule
 import com.mochyy.mochymusic.module.HomeRequest
 import com.mochyy.mochymusic.module.SearchRequest
 import com.mochyy.mochymusic.module.LibraryModule
@@ -63,7 +64,7 @@ import kotlin.io.encoding.Base64
 
 // songs, lyrics, song facts, a look, pictures and settings are always here and only asked for when the module has them; servers and items need a subclass, since the page checks for those by type
 open class BridgedModule private constructor(private val bridge: ModuleBridge, about: Wire.About) :
-    SourceModule, LyricsModule, LookModule, MetadataModule, ModuleArt, ModuleFields, HomeModule, PageModule, PlayModule, SearchModule, LibraryModule, RadioModule, LibraryEditModule {
+    SourceModule, LyricsModule, LookModule, MetadataModule, ModuleArt, ModuleFields, HomeModule, PageModule, PlayModule, SearchModule, SearchSuggestModule, LibraryModule, RadioModule, LibraryEditModule {
 
     override val info = about.info
     override val adds = about.adds
@@ -124,6 +125,13 @@ open class BridgedModule private constructor(private val bridge: ModuleBridge, a
     )
 
     override suspend fun playlists(): List<Item> = Wire.itemsOf(call("myPlaylists"))
+
+    // an older module app doesn't know the call: no suggestions, never a failure
+    override suspend fun suggestions(query: String): List<String> = runCatching {
+        (call("suggestions", buildJsonObject { put("query", query) }) as? kotlinx.serialization.json.JsonArray).orEmpty()
+            .mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.content?.trim()?.take(Wire.MaxSuggestionChars)?.takeIf(String::isNotEmpty) }
+            .distinct().take(Wire.MaxSuggestions)
+    }.getOrDefault(emptyList())
 
     override suspend fun addToPlaylist(playlist: ItemRef, songs: List<ItemRef>): Boolean =
         yes(call("addToPlaylist", buildJsonObject { put("playlist", Wire.refToJson(playlist)); put("songs", Wire.refsToJson(songs)) }))

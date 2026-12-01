@@ -78,6 +78,13 @@ categories, video rows) follows its switch. A JSON page's `shelves` block shows 
 plain shelves. Home still calls YouTube for artist, album, playlist, up next and account data;
 those move in rows 3–6, and the Home shelves made from them are already off with the switch.
 
+**Row 2 status:** Search's results, filter tabs, load more and suggestions come from the YouTube
+module, and its "Fill Search" setting turns them off. Every module now gets the filter tabs
+(kinds of item), load more under a tab, and suggestions while typing (`SearchSuggestModule`,
+web `suggest`, script `suggest`). Still direct, moved with the rows they belong to: the many
+"find this one song on YouTube" searches (matching, covers, voice, add-to-playlist), which are
+the Matching job (row 8).
+
 ### Step 7: neutral songs
 
 The song table and the player learn "which module, which ticket" next to the id. Old songs

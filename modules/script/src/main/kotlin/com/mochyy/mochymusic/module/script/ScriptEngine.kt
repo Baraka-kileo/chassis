@@ -101,7 +101,7 @@ class ScriptEngine(
 
     companion object {
         /** what a script can answer, the same names as a web module's resources */
-        val Calls = listOf("home", "find", "library", "radio", "page", "tracks", "edit")
+        val Calls = listOf("home", "find", "library", "radio", "page", "tracks", "edit", "suggest")
 
         const val TimeoutMs = 20_000L
         const val MemoryLimit = 32L * 1024 * 1024

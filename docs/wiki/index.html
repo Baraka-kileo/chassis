@@ -928,8 +928,12 @@ echo "built build/neon-night.mochyymodule.zip"</code></pre>
 <tr><th>parameter</th><th>what it is</th></tr>
 <tr><td><code>q</code></td><td>what the person typed, never empty</td></tr>
 <tr><td>every setting</td><td>your manifest's settings, as on every call</td></tr>
-<tr><td><code>cursor</code>, <code>chip</code></td><td>for more and for filters, like Home (not asked for yet)</td></tr>
+<tr><td><code>chip</code></td><td>the filter tab the person picked: <code>song</code>, <code>album</code>, <code>artist</code>, <code>playlist</code> or <code>video</code>. can't filter? ignore it: the app keeps only items of that kind</td></tr>
+<tr><td><code>cursor</code></td><td>"give me more": the <code>cursor</code> your last answer sent. send <code>"cursor"</code> next to <code>"shelves"</code> when there is more</td></tr>
 </table></div>
+<h2>GET suggest?q=</h2>
+<p>add <code>"suggest"</code> to your resources and the app asks you while someone types. answer a few words, the best first (10 at most):</p>
+<pre><code class="json">{ "suggestions": ["queen live", "queen greatest hits"] }</code></pre>
 <p>no results? answer <code>{ "shelves": [] }</code>. shelves and items have exactly the fields on <a href="#modules-home">home shelves</a>.</p>
 
 <h2>A whole search module in 20 lines</h2>
@@ -1297,10 +1301,12 @@ with plain JSON, served from a web address, or answered on the phone by a small 
 
 FILES (a folder; the app adds it from the link to manifest.json)
   manifest.json   {"id","name","version","description","author","icon",
-                   "resources": any of ["home","find","library","radio","page","tracks","edits"],
+                   "resources": any of ["home","find","suggest","library","radio","page","tracks","edits"],
                    "settings": optional list}
   home            GET -> {"shelves":[Shelf]}                 shelves for Home
-  find?q=…        GET -> {"shelves":[Shelf]}                 search results (needs a server)
+  find?q=…&amp;chip=&amp;cursor=  GET -> {"shelves":[Shelf],"cursor"}  search results (needs a server or a
+                  script). chip = song|album|artist|playlist|video, or none
+  suggest?q=…     GET -> {"suggestions":["…"]}               while the person types (10 at most)
   page/&lt;id&gt;       GET -> {"header":Header,"shelves":[Shelf]} the page a ticket opens
   tracks/&lt;id&gt;     GET -> [Track]                          the songs a ticket plays
   library?kind=   GET -> {"shelves":[Shelf]}                 what the person saved

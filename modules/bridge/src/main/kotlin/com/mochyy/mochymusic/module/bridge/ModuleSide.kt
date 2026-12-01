@@ -4,6 +4,8 @@ package com.mochyy.mochymusic.module.bridge
 
 import com.mochyy.mochymusic.module.HomeModule
 import com.mochyy.mochymusic.module.SearchModule
+import kotlinx.serialization.json.JsonArray
+import com.mochyy.mochymusic.module.SearchSuggestModule
 import com.mochyy.mochymusic.module.LibraryModule
 import com.mochyy.mochymusic.module.LibraryEditModule
 import com.mochyy.mochymusic.module.RadioModule
@@ -126,6 +128,7 @@ class ModuleSide : ModuleBridge, SurfaceBridge {
         "tracks" -> Wire.playableToJson((module as PlayModule).tracks(Wire.refFrom(args.obj("ref"))))
         "save" -> JsonPrimitive(edits().save(Wire.refFrom(args.obj("ref")), args.text("kind").orEmpty(), args.bool("saved")))
         "myPlaylists" -> Wire.itemList(edits().playlists())
+        "suggestions" -> JsonArray(((module as? SearchSuggestModule)?.suggestions(args["query"]?.let { (it as? JsonPrimitive)?.content }.orEmpty()).orEmpty()).map(::JsonPrimitive))
         "addToPlaylist" -> JsonPrimitive(edits().addToPlaylist(Wire.refFrom(args.obj("playlist")), Wire.refsFrom(args["songs"])))
         "removeFromPlaylist" -> JsonPrimitive(edits().removeFromPlaylist(Wire.refFrom(args.obj("playlist")), Wire.refsFrom(args["songs"])))
         "createPlaylist" -> edits().createPlaylist(args.text("title").orEmpty(), Wire.refsFrom(args["songs"]))?.let(Wire::refToJson) ?: JsonNull

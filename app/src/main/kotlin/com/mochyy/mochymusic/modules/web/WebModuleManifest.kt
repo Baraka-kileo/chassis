@@ -177,6 +177,7 @@ internal data class WebModuleManifest(
 
     /** answers GET /find?q= with shelves for a search (a chassis block; it needs a server, a static file can't read the words) */
     val hasFind: Boolean get() = "find" in resourceNames
+    val hasSuggest: Boolean get() = "suggest" in resourceNames
 
     /** answers GET /library?kind= with shelves of what the person saved (a chassis block) */
     val hasLibrary: Boolean get() = "library" in resourceNames

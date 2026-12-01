@@ -80,6 +80,14 @@ function find(request) {
   return { shelves };
 }
 
+// Suggestions while typing: song and artist names that start with the words
+function suggest(request) {
+  const q = String(request.q || "").toLowerCase().trim();
+  if (!q) return { suggestions: [] };
+  const names = songs.map((s) => s.title).concat(artists());
+  return { suggestions: names.filter((n) => n.toLowerCase().startsWith(q)).slice(0, 6) };
+}
+
 function matching(words) {
   const q = String(words || "").toLowerCase().trim();
   return q ? songs.filter((s) => (s.title + " " + s.artist + " " + s.album + " " + s.genre).toLowerCase().includes(q)) : [];

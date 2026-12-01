@@ -39,7 +39,8 @@ class ShowcaseScriptTest {
     private suspend fun shelves(call: String, vararg params: Pair<String, String>) = BlockJson.home(engine.call(call, ask(*params))!!, id).shelves
 
     @Test fun theSettingsChangeHome() = runBlocking {
-        assertEquals(setOf("home", "find", "page", "tracks", "radio", "library", "edit"), engine.defines)
+        assertEquals(setOf("home", "find", "suggest", "page", "tracks", "radio", "library", "edit"), engine.defines)
+        assertEquals(listOf("Blinding Lights", "Bohemian Rhapsody", "Bad Guy", "Billie Eilish"), BlockJson.suggestions(engine.call("suggest", ask("q" to "b"))!!))
         val home = shelves("home")
         assertEquals(listOf("Sunset mix of the day", "Sunset picks", "Mixes", "Artists"), home.map { it.title })
         assertEquals(listOf("big-card", "list-grid", "row", "round-row"), home.map { it.style })

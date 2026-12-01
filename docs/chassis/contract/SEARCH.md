@@ -8,7 +8,11 @@ Status: **built** on branch `proof/home-block`. Optional jobs, so the module api
 |---|---|---|
 | Shape | `modules/api/.../module/Search.kt` | `SearchRequest(query, chip, cursor)`, `SearchModule.search(request): HomeResult` |
 | App side | `app/.../blocks/SearchBlock.kt` | asks every active module that adds `Search`, all at once, 8 s each |
-| Screen | `ui/screens/search/OnlineSearchResult.kt` | module shelves first, then the built-in (YouTube) results |
+| Screen | `ui/screens/search/OnlineSearchResult.kt` | module shelves first, then YouTube's results (from the YouTube module). Under a filter tab, the modules' items of that kind, with load more |
+| Filters | `SearchRequest.chip` | the app's filters are kinds of item (`song`, `album`, `artist`, `playlist`, `video`). A module that can't filter ignores it; the app keeps only items of that kind |
+| Load more | `SearchBlock.page(query, chip, cursors)` | asks only the modules whose last answer had a `cursor` |
+| Suggestions | `SearchSuggestModule.suggestions(query)` | its own optional job; `SearchBlock.suggestions` asks every module at once, 2.5 s each, 10 at most, no repeats. Web: `GET suggest?q=` → `{"suggestions": [...]}`; script: `suggest(request)`; bridge: `"suggestions"` |
+| YouTube | `modules/builtin/YouTubeModule.kt` | YouTube's results and suggestions come from its module (row 2). Its setting "Fill Search" turns only its Search off. The screen still draws them with YouTube's own rows (TEMPORARY, like LegacyItems) |
 | Web modules | `WebModule.search` | `GET find?q=&cursor&chip` → the same JSON as `home` |
 | Bridge | `Wire.searchRequestToJson`, `ModuleSide "searchShelves"` | so a module app (APK) can search too |
 
@@ -47,8 +51,11 @@ The look says where and how; the modules the person turned on say what.
 
 A block that misses what it needs is skipped, like every other unknown or broken block.
 
+**Why filters are kinds of item.** Every service can say "this is a song" or "this is an
+artist", but each names its filters differently. With kinds, one row of filter tabs works for
+every module, and a module that can't filter still fits.
+
 ## Not done yet
 
-- `cursor` ("load more") and `chips` in Search and in the shelves block.
-- Module results under the song/album/artist filter tabs (they only show in the summary).
+- `cursor` ("load more") in the shelves page block.
 - Shelves in a page are drawn with chassis's covers and song lines, not with the page's glass.

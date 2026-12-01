@@ -31,6 +31,7 @@ class ShowcaseManifestTest {
     fun itIsAScriptModuleForEveryBlock() {
         assertEquals("web.showcase", WebModuleManifest.idFor(base, manifest))
         assertEquals("main.js", manifest.scriptPath)
+        assertTrue(manifest.hasSuggest)
         assertTrue(manifest.hasHome && manifest.hasFind && manifest.hasLibrary && manifest.hasRadio)
         assertTrue(manifest.hasEdits && manifest.hasPages && manifest.hasTracks)
         assertTrue(manifest.changesLook)

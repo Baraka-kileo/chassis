@@ -142,7 +142,10 @@ class FakeRichModule : MetadataModule, ModuleFields, ModuleArt, ItemListModule {
 
 
 // a module that fills Home, opens its own pages and plays its own tickets, all through the bridge
-class FakeShelfModule : com.mochyy.mochymusic.module.HomeModule, com.mochyy.mochymusic.module.PageModule, com.mochyy.mochymusic.module.PlayModule, com.mochyy.mochymusic.module.SearchModule, com.mochyy.mochymusic.module.LibraryModule, com.mochyy.mochymusic.module.RadioModule, com.mochyy.mochymusic.module.LibraryEditModule {
+class FakeShelfModule : com.mochyy.mochymusic.module.HomeModule, com.mochyy.mochymusic.module.PageModule, com.mochyy.mochymusic.module.PlayModule, com.mochyy.mochymusic.module.SearchModule, com.mochyy.mochymusic.module.LibraryModule, com.mochyy.mochymusic.module.RadioModule, com.mochyy.mochymusic.module.LibraryEditModule, com.mochyy.mochymusic.module.SearchSuggestModule {
+
+    override suspend fun suggestions(query: String): List<String> = listOf("$query live", "$query remix", "  ", "$query live")
+
     override val info = ModuleInfo("shelves", "Shelves", "1.0", "Fills Home")
     override val adds = setOf(ModuleFeature.Home, ModuleFeature.Pages, ModuleFeature.Play, ModuleFeature.Search, ModuleFeature.Library, ModuleFeature.Radio, ModuleFeature.LibraryEdits)
     override fun attach(host: ModuleHost) = Unit

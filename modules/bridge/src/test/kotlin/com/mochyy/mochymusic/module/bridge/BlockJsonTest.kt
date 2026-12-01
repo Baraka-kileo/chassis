@@ -56,4 +56,12 @@ class BlockJsonTest {
         val items = BlockJson.home(withArt, "web.me") { it?.takeIf { link -> link.startsWith("https://") } }.shelves.single().items
         assertEquals(listOf(null, "https://ok.example/b.jpg"), items.map { it.art })
     }
+
+    @Test
+    fun suggestionsAreShortTrimmedTextOnly() {
+        val text = """{"suggestions":[" queen ","queen live","queen live",3,"","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]}"""
+        val found = BlockJson.suggestions(text)
+        assertEquals(listOf("queen", "queen live", "x".repeat(100)), found)
+        assertTrue(BlockJson.suggestions("not json").isEmpty())
+    }
 }

@@ -5,7 +5,7 @@
   "description": "Everything a module can change, in one: a look, a nav bar, a player, its own Home, a Showcase tab, settings that change things, and a script that fills Home, Search, Library, pages, radio and your playlists. Built on Mochy Music by realidkroo.",
   "author": "Chassis (a fork of Mochy Music by realidkroo)",
   "script": "main.js",
-  "resources": ["home", "find", "page", "tracks", "radio", "library", "edits"],
+  "resources": ["home", "find", "suggest", "page", "tracks", "radio", "library", "edits"],
 
   "look": {
     "blur": "true",

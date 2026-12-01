@@ -40,10 +40,18 @@ class YouTubeModuleTest {
         assertEquals(ShelfStyle.ROW, YouTubeModule.styleOf(listOf(song, album)))
     }
 
+    @Test fun theAppsFiltersAreKindsOfItem() {
+        assertEquals(com.music.innertube.YouTube.SearchFilter.FILTER_SONG, YouTubeModule.filterFor(ItemKind.SONG))
+        assertEquals(com.music.innertube.YouTube.SearchFilter.FILTER_ARTIST, YouTubeModule.filterFor(ItemKind.ARTIST))
+        assertNull(YouTubeModule.filterFor("hologram"))
+    }
+
     @Test fun fillHomeOffGivesNothing() = runBlocking {
         val module = YouTubeModule()
-        module.onFields(mapOf(YouTubeModule.FillHome to "false"))
+        module.onFields(mapOf(YouTubeModule.FillHome to "false", YouTubeModule.FillSearch to "false"))
         assertEquals(0, module.home(HomeRequest()).shelves.size)
+        assertEquals(0, module.search(com.mochyy.mochymusic.module.SearchRequest("abba")).shelves.size)
+        assertTrue(module.suggestions("abba").isEmpty())
         assertNull(module.legacyRoute(ItemRef("youtube", "nothing")))
     }
 }

@@ -57,6 +57,10 @@ import kotlinx.serialization.json.put
 import kotlin.io.encoding.Base64
 
 internal object Wire {
+    /** at most this many suggestions while typing, each at most this long */
+    const val MaxSuggestions = 10
+    const val MaxSuggestionChars = 100
+
 
     /** what a module says about itself once it's made */
     class About(
