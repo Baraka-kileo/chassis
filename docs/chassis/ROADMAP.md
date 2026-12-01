@@ -68,6 +68,7 @@ not only what is in it?" is yes (ENGINEERING.md, "The customisability rule").
 | 5 | **Library and saving** | 6 (library, edits) | YouTube's library and likes are a module | 65% |
 | 6 | **Account** | 5e + 6 | **Done.** any module can sign in (Mochy's WebView way); YouTube's account name through its module | 70% |
 | 7 | **Pick a module per block** | 5f | **Done.** one screen: who fills each block | 80% |
+| 7b | **Song recognition as a slot** (owner, 2026-12-01; not started) | — | a button, a listening screen, the song opens in the active module | — |
 | 8 | **Neutral songs** (no database change, owner 2026-12-01) | 7 | a module's song plays with no matching; ids `module:id` | 90% |
 | 9 | **YouTube removable, then Spotify** | 8, 9 | the full vision | 100% |
 
@@ -143,6 +144,23 @@ limit for each.
   rule, come with rows 8 and 9.
 - Build for the big services (YouTube Music, Spotify, Apple Music) and local files first, but
   never hard-code them: every contract stays neutral.
+
+### Row 7b: finish song recognition as a slot (owner, 2026-12-01)
+
+**Today:** Mochy has a recognition engine (`recognition/`: `MusicRecognitionService`,
+`ShazamSignatureGenerator`) and a button slot (`ui/component/HideOnScrollFAB.kt`,
+`onRecognitionClick`), but nothing calls either, so nobody can reach the feature.
+
+**The plan:**
+- Recognition becomes a slot. The built-in Shazam-style engine is its first provider; a module
+  can add another.
+- A button (on Search, for example), a "listening…" screen, and the microphone permission prompt.
+- The result opens the song in the active module (its page, or a search for title and artist).
+
+**Honest limit:** the built-in engine uses Shazam's fingerprint service. Like YouTube, that is a
+grey area in their terms of use, so this goes in GitHub builds only, never the Play Store.
+
+**Later, the same way:** other built-ins (canvas, lyrics, scrobbling, backup) can become slots.
 
 ### Nine more fixes (owner, 2026-12-01), and the row each one goes with
 
