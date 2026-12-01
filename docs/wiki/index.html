@@ -1313,7 +1313,8 @@ FILES (a folder; the app adds it from the link to manifest.json)
   manifest.json   {"id","name","version","description","author","icon",
                    "resources": any of ["home","find","suggest","library","radio","page","tracks","edits"],
                    "settings": optional list,
-                   "signIn": optional {"url","headers":["authorization"],"subtitle"}}
+                   "signIn": optional {"url","headers":["authorization"],"subtitle"},
+                   "contract": 3 (the module contract it was made for; optional)}
   home            GET -> {"shelves":[Shelf]}                 shelves for Home
   find?q=…&amp;chip=&amp;cursor=  GET -> {"shelves":[Shelf],"cursor"}  search results (needs a server or a
                   script). chip = song|album|artist|playlist|video, or none

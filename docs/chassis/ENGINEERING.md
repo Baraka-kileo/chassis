@@ -83,6 +83,13 @@ two modules' apps have to look alike: not every Home, Search, album or artist pa
   one song row or card from bricks with fields like `{title}`, `{subtitle}`, `{cover}`,
   `{duration}`, and the app repeats it lazily. Finish line: a Spotify-like library page built
   from bricks, 2,000 songs, smooth on a cheap phone, no crash.
+- **Page state is not a setting.** A tap that changes a filter chip, list or grid, or the sort
+  sets page state: kept on that page only and cleared when you leave. A tap that changes the
+  theme or the sources sets a saved setting. Same actions; each says which kind it sets.
+- **Long lists stay light.** Inside a long lazy list, blur, glass, shaders and shadows are made
+  simpler on their own; one piece marked "hero" keeps the full effect.
+- **Every module says its contract version** (`"contract"` in the manifest). Old versions keep
+  working for a while; a version newer than the app is not loaded.
 - **A module never crashes the app.** Anything a module asks for (a screen, a route, a value)
   is checked first; what can't work shows a short note, never a crash.
 - **Check every step against this rule** before calling it done: "can a module change how this

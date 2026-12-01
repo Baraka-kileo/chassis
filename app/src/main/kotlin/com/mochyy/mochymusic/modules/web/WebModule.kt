@@ -89,6 +89,7 @@ internal class WebModule(
         name = manifest.name.ifBlank { siteName },
         version = manifest.version.ifBlank { "1" },
         description = manifest.description.ifBlank { "Added from $siteName" },
+        apiVersion = manifest.contractVersion,
         author = manifest.author,
     )
 

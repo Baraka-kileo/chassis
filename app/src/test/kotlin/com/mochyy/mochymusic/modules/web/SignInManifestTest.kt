@@ -21,6 +21,13 @@ class SignInManifestTest {
         assertEquals("Your songs", s.subtitle)
     }
 
+    @Test fun theContractVersionIsTodaysUnlessSaid() {
+        assertEquals(com.mochyy.mochymusic.module.MODULE_API_VERSION, WebModuleManifest.parse("""{ "id": "x" }""")!!.contractVersion)
+        assertEquals(3, WebModuleManifest.parse("""{ "id": "x", "contract": 3 }""")!!.contractVersion)
+        // a module made for a newer contract than this app knows isn't loaded
+        assertNull(WebModuleManifest.parse("""{ "id": "x", "contract": 99 }"""))
+    }
+
     @Test fun aBlockThatCantWorkIsNoSignIn() {
         assertNull(spec("""{ "url": "http://music.example.com", "headers": ["authorization"] }""")!!.spec("Demo"))
         assertNull(spec("""{ "url": "https://music.example.com", "headers": ["host", "cookie jar"] }""")!!.spec("Demo"))

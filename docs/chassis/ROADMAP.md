@@ -144,6 +144,38 @@ limit for each.
 - Build for the big services (YouTube Music, Spotify, Apple Music) and local files first, but
   never hard-code them: every contract stays neutral.
 
+### Nine more fixes (owner, 2026-12-01), and the row each one goes with
+
+**With row 3b (designable pages):**
+
+1. **Page state or setting.** A tap can set temporary **page state** (kept on one page, cleared
+   when you leave: filter chips, list or grid, sort) or a saved **setting** (theme, sources). The
+   actions are the same; each one says which kind it sets. So two modules' `filter` can't clash.
+2. **Light templates.** A list template may use every brick, but heavy effects (blur, glass,
+   shaders, shadows) are made simpler inside long lists. The designer can mark one "hero" piece
+   that keeps the full effect.
+6. **Contract versions.** Every module says which contract version it was made for (`"contract": 3`
+   in the manifest; left out means today's). The app keeps reading older versions for a while
+   and doesn't load one newer than it knows. **Built** (the manifest field and the check).
+
+**With row 7 (slots):**
+
+3. **A cache per slot.** Show the last answer at once and refresh in the background; offline,
+   Home and the library still show.
+4. **Fallback in parallel.** Ask all of a slot's providers at once with a short time limit, then
+   pick the best answer in the person's order.
+9. **The look is a slot too.** A look part the person picked is never replaced when a module is
+   installed.
+
+**Later, with rows 8 and 9:**
+
+5. **Songs whose module is gone.** When a module is removed, its songs stay in the library (the
+   database already has title, artist and cover), marked "source missing", and are then matched
+   to another audio source by title and artist.
+7. **A "module problems" screen.** Errors per module: bad JSON, too slow, a missing screen.
+8. **An install warning.** Before a module goes in: which slots it fills and which websites it
+   reaches. Plus a time and memory limit for each module call.
+
 ### Step 8: YouTube removable
 
 The app builds and runs with the YouTube module off or removed. Every screen has a clear

@@ -61,7 +61,12 @@ internal data class WebModuleManifest(
     val script: String? = null,
     // chassis: an account to sign in to. Mochy opens the page and keeps only the headers named here
     val signIn: SignIn? = null,
+    // chassis: the module contract version this module was made for; left out means today's.
+    // the app keeps reading older versions for a while, and won't load one newer than it knows
+    val contract: Int? = null,
 ) {
+    val contractVersion: Int get() = contract ?: com.mochyy.mochymusic.module.MODULE_API_VERSION
+
     @Serializable
     data class SignIn(
         val url: String = "",
@@ -259,6 +264,7 @@ internal data class WebModuleManifest(
         private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
         fun parse(text: String): WebModuleManifest? = runCatching { json.decodeFromString(serializer(), text) }.getOrNull()
+            ?.takeIf { com.mochyy.mochymusic.module.isSupportedApiVersion(it.contractVersion) }
             ?.takeIf { it.name.isNotBlank() || it.id.isNotBlank() }
 
         // a site's own manifest.json, the one for installing it to a home screen, has a start page and icons but asks for nothing a module does
