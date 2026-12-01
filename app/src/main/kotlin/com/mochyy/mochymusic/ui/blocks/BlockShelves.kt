@@ -4,6 +4,7 @@
 package com.mochyy.mochymusic.ui.blocks
 
 import android.content.Context
+import com.mochyy.mochymusic.models.toMediaMetadata
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -88,6 +89,9 @@ fun rememberTicketTap(navController: NavController, snackbarHostState: SnackbarH
             val oldRoute = home.legacyRoute(item.ref)
             when {
                 old is Song -> connection?.playQueue(ListQueue(title = item.title, items = listOf(old.toMediaItem())))
+                old is com.music.innertube.models.SongItem -> connection?.playQueue(
+                    com.mochyy.mochymusic.playback.queues.YouTubeQueue.forSong(old.endpoint, old.toMediaMetadata()),
+                )
                 oldRoute != null -> navController.navigate(oldRoute)
                 pages.plays(item.ref) && (item.kind == ItemKind.SONG || !pages.opens(item.ref)) -> scope.launch {
                     val queue = pages.queue(item.ref, item.title)

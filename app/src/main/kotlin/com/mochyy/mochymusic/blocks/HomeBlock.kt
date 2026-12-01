@@ -10,6 +10,7 @@ import com.mochyy.mochymusic.module.ItemRef
 import com.mochyy.mochymusic.module.ModuleFeature
 import com.mochyy.mochymusic.module.Shelf
 import com.mochyy.mochymusic.modules.ModuleRegistry
+import com.mochyy.mochymusic.modules.builtin.YouTubeModule
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -37,10 +38,20 @@ class HomeBlock @Inject constructor(
     val layout: HomeLayout,
 ) {
     /** the modules that fill Home right now, in the user's module order */
-    private fun fillers(): List<HomeModule> =
+    private fun fillers(except: Set<String> = emptySet()): List<HomeModule> =
         registry.entries.value
-            .filter { it.active && it.adds(ModuleFeature.Home) }
+            .filter { it.active && it.adds(ModuleFeature.Home) && it.id !in except }
             .mapNotNull { it.module as? HomeModule }
+
+    /**
+     * TEMPORARY (roadmap step 6): the YouTube module while it's on. The app's own Home draws its feed
+     * with YouTube's rich parts, so it asks the module for the raw page and leaves it out of [load].
+     */
+    fun youTube(): YouTubeModule? {
+        val id = YouTubeModule.Id
+        if (!registry.isEnabled(id) || registry.fieldValues(id)[YouTubeModule.FillHome] == "false") return null
+        return registry.module(id) as? YouTubeModule
+    }
 
     /** changes when a module that fills Home is switched on or off, or its settings change */
     val changes: Flow<Any> = registry.entries
@@ -54,16 +65,16 @@ class HomeBlock @Inject constructor(
      * Asks every module at once. A module that fails or takes too long only loses its own
      * shelves: it never takes Home down with it.
      */
-    suspend fun load(request: HomeRequest = HomeRequest()): List<PlacedShelf> {
+    suspend fun load(request: HomeRequest = HomeRequest(), except: Set<String> = emptySet()): List<PlacedShelf> {
         val look = layout.lookStyles()
-        return layout.arrange(ask(request)).map { layout.restyle(it, look) }
+        return layout.arrange(ask(request, except)).map { layout.restyle(it, look) }
     }
 
     /** every shelf, the hidden ones too, in the person's order: for the Home shelves settings */
     suspend fun loadAll(): List<PlacedShelf> = layout.arrange(ask(HomeRequest()), withHidden = true)
 
-    private suspend fun ask(request: HomeRequest): List<PlacedShelf> =
-        askForShelves(fillers(), TimeoutMs, Tag, context) { it.home(request) }
+    private suspend fun ask(request: HomeRequest, except: Set<String> = emptySet()): List<PlacedShelf> =
+        askForShelves(fillers(except), TimeoutMs, Tag, context) { it.home(request) }
 
     /** TEMPORARY, see [LegacyItems]: the app's old object behind a ticket */
     fun legacyItem(ref: ItemRef): Any? = (registry.module(ref.moduleId) as? LegacyItems)?.legacyItem(ref)

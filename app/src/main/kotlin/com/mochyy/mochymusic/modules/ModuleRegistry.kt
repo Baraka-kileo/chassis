@@ -22,6 +22,7 @@ import com.mochyy.mochymusic.module.MODULE_API_VERSION
 import com.mochyy.mochymusic.module.isSupportedApiVersion
 import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.modules.builtin.OnDeviceModule
+import com.mochyy.mochymusic.modules.builtin.YouTubeModule
 import javax.inject.Provider
 import com.mochyy.mochymusic.module.MetadataModule
 import com.mochyy.mochymusic.module.MochyModule
@@ -650,6 +651,7 @@ class ModuleRegistry @Inject constructor(
             MonochromeModule(),
             JioSaavnModule(),
             OnDeviceModule(context) { database.get() },
+            YouTubeModule(),
         ).map { it to ModuleOrigin.BuiltIn }
         val apps = discover()
         val savedCode = savedCodeModules()
@@ -778,7 +780,7 @@ class ModuleRegistry @Inject constructor(
     }
 
     companion object {
-        private val BuiltInIds = setOf(AppleMusicModule.Id, MonochromeModule.Id, JioSaavnModule.Id, OnDeviceModule.Id)
+        private val BuiltInIds = setOf(AppleMusicModule.Id, MonochromeModule.Id, JioSaavnModule.Id, OnDeviceModule.Id, YouTubeModule.Id)
 
         /** built-in modules that start switched on: Home has shelves on a fresh install */
         private val OnByDefault = setOf(OnDeviceModule.Id)

@@ -48,43 +48,35 @@ today (finding it on YouTube before it plays).
 
 ---
 
-## The steps
+## The plan (fixed 2026-12-01 with the owner)
 
-| # | Step | What it means for you | Done when |
-|---|---|---|---|
-| 1 | Contract | the shapes every module speaks | **Done** |
-| 2 | Block layer | the app asks "who fills this?" | **Done** |
-| 3 | Main screens are blocks | Home, Search, Library, Radio, pages, playing | **Done** |
-| 4 | Script source | a module can be one JavaScript file, no server | **Done** |
-| **5** | **Finish the jobs** | every job YouTube does has a module shape | see 5a–5f |
-| **6** | **Wrap YouTube** | YouTube becomes a module, block by block. The app looks the same | no screen calls YouTube directly |
-| **7** | **Neutral songs** | the app knows a song by "module + ticket", not a YouTube id | a module song plays with no matching when its module has audio |
-| **8** | **YouTube removable** | the app works with YouTube switched off or deleted | builds and runs without the YouTube module |
-| **9** | **Spotify module** | Spotify alone gives a full Spotify app (audio from your sources) | the first target in VISION.md |
-| 10 | Later | blending, recommendation mixer, video, podcasts, books, new design | — |
+**One block at a time: finish its shape (step 5) and move YouTube's part into the YouTube module
+(step 6) together.** Why: a shape is only proven when YouTube's real data uses it; building all
+shapes first means building each one twice. Nothing is dropped, only the order changed.
+A row is done when it compiles, its tests pass and it is committed.
 
-### Step 5: finish the jobs (the shapes YouTube and Spotify both need)
+| Row | Block | Roadmap parts | What you get | Total |
+|---|---|---|---|---|
+| 0 | Contract, blocks, script modules, saving | 1–4, 5a | **Done** | — |
+| 1 | **Home** | 6 (Home) | YouTube's Home feed is a module you can switch off; other modules fill Home | 15% |
+| 2 | **Search** | 5b + 6 (Search) | YouTube search is a module; filters, suggestions and load more for every module | 30% |
+| 3 | **Artist, album, playlist pages** | 5c + 6 (pages) | every page comes from a module | 45% |
+| 4 | **Up next and radio** | 5d + 6 | what plays next comes from a module | 55% |
+| 5 | **Library and saving** | 6 (library, edits) | YouTube's library and likes are a module | 65% |
+| 6 | **Account** | 5e + 6 | any module can sign in (Mochy's WebView way) | 70% |
+| 7 | **Pick a module per block** | 5f | one screen: who fills each block | 80% |
+| 8 | **Neutral songs** (needs the owner's DB yes) | 7 | a module's song plays with no matching | 90% |
+| 9 | **YouTube removable, then Spotify** | 8, 9 | the full vision | 100% |
 
-Each one is a small optional job (one interface, the api stays 3), with JSON for web and
-script modules, a bridge test, a sample, and a wiki page.
+### The YouTube module
 
-| | Job | What it adds | Why |
-|---|---|---|---|
-| 5a | **Library edits** (**done**, [contract](contract/LIBRARY-EDITS.md)) | save and unsave, like, create a playlist, add, remove, rename, delete | the heart and "add to playlist" work for any module |
-| 5b | **Load more and filters** | the next part of a long list; search filters (songs, albums…); suggestions while typing | a 300-song playlist shows all of it; search feels complete |
-| 5c | **Full pages** | artist pages (top songs, albums, follow), album pages (year, disc), "related" | artist and album screens come from a module |
-| 5d | **Up next** | the queue after a song, and "related" in the player | the player stops depending on YouTube for "what's next" |
-| 5e | **Account** | a general sign-in (the website opens in the app, the module keeps its login), account name and picture | any module can log in, Spotify included |
-| 5f | **Pick a module per block** | one screen: for each block, which modules fill it, in which order, on or off | "you pick the module for each block" (VISION.md) |
-
-Charts, moods and "explore" need no new job: they are Home shelves and pages.
-
-### Step 6: wrap YouTube (no rewrite)
-
-Move the existing YouTube code into a built-in module, one block at a time, in this order:
-Home → Search → pages → up next and radio → library and edits → account → lyrics from captions.
-After each block, the matching screen reads only the block. The app looks and works the same.
-YouTube's audio is already a source module job; it stays that way.
+`modules/builtin/YouTubeModule.kt`, id `youtube` (the same switch the audio settings always
+used). Each row moves one more job into it. Its own setting "Fill Home" turns only its Home off.
+**Row 1 status:** Home's feed (first page, chips, load more), explore and charts are fetched
+through the module, and every YouTube shelf on Home (feed, new releases, charts, community,
+categories, video rows) follows its switch. A JSON page's `shelves` block shows YouTube's feed as
+plain shelves. Home still calls YouTube for artist, album, playlist, up next and account data;
+those move in rows 3–6, and the Home shelves made from them are already off with the switch.
 
 ### Step 7: neutral songs
 

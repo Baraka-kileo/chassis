@@ -35,6 +35,7 @@ import com.mochyy.mochymusic.constants.OfflineModeKey
 import com.mochyy.mochymusic.constants.InnerTubeCookieKey
 import com.mochyy.mochymusic.constants.QuickPicks
 import com.mochyy.mochymusic.constants.QuickPicksKey
+import com.mochyy.mochymusic.modules.builtin.YouTubeModule
 import com.mochyy.mochymusic.blocks.HomeBlock
 import com.mochyy.mochymusic.blocks.PageBlock
 import com.mochyy.mochymusic.constants.ShelfStylesKey
@@ -561,8 +562,32 @@ class HomeViewModel @Inject constructor(
             .take(20)
     }
 
+    @Volatile private var youTubeWasOn: Boolean? = null
+
+    /** everything on Home that came from YouTube's feed, for when its module goes off */
+    private fun clearYouTubeFeed() {
+        homePage.value = null
+        previousHomePage.value = null
+        selectedChip.value = null
+        explorePage.value = null
+        communityPlaylists.value = null
+        allTimeHits.value = null
+        liveShows.value = null
+        musicVideos.value = null
+        homeCategories.value = null
+        similarRecommendations.value = null
+        dailyDiscover.value = null
+    }
+
     private suspend fun loadBlockShelves() {
-        blockShelves.value = homeBlock.load()
+        // YouTube's feed is drawn by Home itself, with its video rows and speed dial
+        blockShelves.value = homeBlock.load(except = setOf(YouTubeModule.Id))
+        // its switch or its "Fill Home" changed: show or drop its feed
+        val youTubeOn = homeBlock.youTube() != null
+        if (!youTubeOn) clearYouTubeFeed()
+        // only on the flip from off to on, so a feed that failed to load never loops
+        if (youTubeOn && youTubeWasOn == false) viewModelScope.launch { load() }
+        youTubeWasOn = youTubeOn
     }
 
     /** TEMPORARY until the Pages and Audio blocks: the old object or screen behind a shelf's ticket */
@@ -580,12 +605,12 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun loadAllTimeHits() {
 
-        var page = YouTube.getChartsPage().onFailure { reportException(it) }.getOrNull()
+        var page = (homeBlock.youTube() ?: return).charts().onFailure { reportException(it) }.getOrNull()
         var section = page?.sections?.firstOrNull { it.chartType == ChartsPage.ChartType.TOP }
             ?: page?.sections?.firstOrNull { it.items.isNotEmpty() }
         if (section == null) {
             delay(1500)
-            page = YouTube.getChartsPage().onFailure { reportException(it) }.getOrNull()
+            page = (homeBlock.youTube() ?: return).charts().onFailure { reportException(it) }.getOrNull()
             section = page?.sections?.firstOrNull { it.chartType == ChartsPage.ChartType.TOP }
                 ?: page?.sections?.firstOrNull { it.items.isNotEmpty() }
         }
@@ -936,13 +961,18 @@ class HomeViewModel @Inject constructor(
 
         // each source on its own: one failing request must not cancel the others (that took whole
         // sections down with it), and an unexpected throw shouldn't reach the crash handler
+        // YouTube's feed and the shelves made from it come from its module now (roadmap step 6);
+        // with it off, or its "Fill Home" off, Home is left to the other modules
+        val youTube = homeBlock.youTube()
+        if (youTube == null) clearYouTubeFeed()
         supervisorScope {
             launchSafely { loadStarterSongs() }
+            if (youTube != null) {
             launchSafely { getDailyDiscover() }
             launchSafely { getCommunityPlaylists() }
             launchSafely { loadSimilarRecommendations() }
             launchSafely {
-                YouTube.home().onSuccess { page ->
+                youTube.homePage().onSuccess { page ->
                     val filteredSections = page.sections.mapNotNull { section ->
                         if (isCommunityOrTrendingSection(section.title)) return@mapNotNull null
                         val filteredItems = section.items
@@ -958,7 +988,7 @@ class HomeViewModel @Inject constructor(
                 }.onFailure { reportException(it) }
             }
             launchSafely {
-                YouTube.explore().onSuccess { page ->
+                youTube.explore().onSuccess { page ->
                     explorePage.value = page.copy(
                         newReleaseAlbums = page.newReleaseAlbums.filterExplicit(hideExplicit)
                     )
@@ -968,6 +998,7 @@ class HomeViewModel @Inject constructor(
             launchSafely { loadAllTimeHits() }
             launchSafely { loadArtistVideos() }
             launchSafely { loadCategories() }
+            }
             if (YouTube.cookie != null) {
                 launchSafely { loadAccountPlaylists() }
             }
@@ -1051,7 +1082,7 @@ class HomeViewModel @Inject constructor(
 
         viewModelScope.launch(Dispatchers.IO) {
             _isLoadingMore.value = true
-            val nextSections = YouTube.home(continuation).getOrNull() ?: run {
+            val nextSections = homeBlock.youTube()?.homePage(continuation = continuation)?.getOrNull() ?: run {
                 _isLoadingMore.value = false
                 return@launch
             }
@@ -1087,7 +1118,7 @@ class HomeViewModel @Inject constructor(
             val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
             val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, true)
             val hideAi = hidesAi()
-            val nextSections = YouTube.home(params = chip.endpoint?.params).getOrNull() ?: return@launch
+            val nextSections = homeBlock.youTube()?.homePage(params = chip.endpoint?.params)?.getOrNull() ?: return@launch
 
             homePage.value = nextSections.copy(
                 chips = homePage.value?.chips,
@@ -1250,6 +1281,8 @@ class HomeViewModel @Inject constructor(
         }
 
         viewModelScope.launch(Dispatchers.IO) {
+            // YouTube's saved feed only while its module fills Home
+            if (homeBlock.youTube() == null) return@launch
             homeFeedCache.loadHomePage()?.let { homePage.value = it }
             homeFeedCache.loadCommunityPlaylists()?.let { communityPlaylists.value = it }
             homeFeedCache.loadAllTimeHits()?.let { allTimeHits.value = it }
