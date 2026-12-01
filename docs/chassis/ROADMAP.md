@@ -85,6 +85,11 @@ web `suggest`, script `suggest`). Still direct, moved with the rows they belong 
 "find this one song on YouTube" searches (matching, covers, voice, add-to-playlist), which are
 the Matching job (row 8).
 
+**Row 3 status:** artist, album and playlist pages (and an artist's "see all" and similar
+artists) come from the YouTube module, which also answers `page(ref)` as plain pages. The page
+shape gained `year`, `stats`, `banner` and shared artist shelf ids. Following an artist is
+saving, so it moves with row 5.
+
 ### Step 7: neutral songs
 
 The song table and the player learn "which module, which ticket" next to the id. Old songs

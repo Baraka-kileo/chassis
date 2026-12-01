@@ -64,4 +64,17 @@ class BlockJsonTest {
         assertEquals(listOf("queen", "queen live", "x".repeat(100)), found)
         assertTrue(BlockJson.suggestions("not json").isEmpty())
     }
+
+    @Test
+    fun aPageHeaderCarriesYearStatsAndBanner() {
+        val text = """{"header":{"title":"A","kind":"album","year":1975,"stats":"12M monthly listeners","banner":"https://ok.example/b.jpg"},"shelves":[]}"""
+        val header = BlockJson.page(text, "web.me")!!.header
+        assertEquals(1975, header.year)
+        assertEquals("12M monthly listeners", header.stats)
+        assertEquals("https://ok.example/b.jpg", header.banner)
+        assertNull(BlockJson.page("""{"header":{"title":"A","year":-4},"shelves":[]}""", "web.me")!!.header.year)
+        // and it crosses the bridge whole
+        val back = Wire.pageFrom(Wire.pageToJson(BlockJson.page(text, "web.me")))!!.header
+        assertEquals(header, back)
+    }
 }

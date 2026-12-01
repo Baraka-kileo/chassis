@@ -33,6 +33,15 @@ class PageBlock @Inject constructor(
     private val radio: RadioBlock,
     private val layout: HomeLayout,
 ) {
+    /**
+     * TEMPORARY (roadmap step 6): the YouTube module while it's on, for the app's own artist, album
+     * and playlist screens, which still draw YouTube's pages with their rich parts.
+     */
+    fun youTube(): com.mochyy.mochymusic.modules.builtin.YouTubeModule? =
+        if (registry.isEnabled(com.mochyy.mochymusic.modules.builtin.YouTubeModule.Id)) {
+            registry.module(com.mochyy.mochymusic.modules.builtin.YouTubeModule.Id) as? com.mochyy.mochymusic.modules.builtin.YouTubeModule
+        } else null
+
     /** the module behind a ticket, only while it's on and does [feature] */
     private fun owner(ref: ItemRef, feature: ModuleFeature): ModuleEntry? =
         registry.entries.value.firstOrNull { it.id == ref.moduleId && it.active && it.adds(feature) }

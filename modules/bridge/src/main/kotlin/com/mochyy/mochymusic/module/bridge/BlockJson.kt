@@ -38,7 +38,7 @@ object BlockJson {
         if (o["header"] !is JsonObject) return null
         val page = Wire.pageFrom(withItems(o)) ?: return null
         return page.copy(
-            header = page.header.copy(art = art(page.header.art)),
+            header = page.header.copy(art = art(page.header.art), banner = page.header.banner?.let(art)),
             shelves = page.shelves.map { it.stamped(moduleId, art) },
         )
     }

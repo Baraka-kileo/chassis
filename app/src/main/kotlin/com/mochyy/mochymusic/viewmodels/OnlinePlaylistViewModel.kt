@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.viewmodels
 
+import com.mochyy.mochymusic.modules.builtin.YouTubeModule
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -32,6 +33,7 @@ import javax.inject.Inject
 class OnlinePlaylistViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
+    private val pageBlock: com.mochyy.mochymusic.blocks.PageBlock,
     database: MusicDatabase
 ) : ViewModel() {
     val playlistId = savedStateHandle.get<String>("playlistId")!!
@@ -68,7 +70,7 @@ class OnlinePlaylistViewModel @Inject constructor(
             continuation = null
             proactiveLoadJob?.cancel()
 
-            YouTube.playlist(playlistId)
+            (pageBlock.youTube()?.playlistPage(playlistId) ?: YouTubeModule.off())
                 .onSuccess { playlistPage ->
                     playlist.value = playlistPage.playlist
                     playlistSongs.value = applySongFilters(playlistPage.songs)
@@ -97,7 +99,7 @@ class OnlinePlaylistViewModel @Inject constructor(
                     break
                 }
 
-                YouTube.playlistContinuation(currentProactiveToken)
+                (pageBlock.youTube()?.playlistMore(currentProactiveToken) ?: YouTubeModule.off())
                     .onSuccess { playlistContinuationPage ->
                         val currentSongs = playlistSongs.value.toMutableList()
                         currentSongs.addAll(playlistContinuationPage.songs)
@@ -123,7 +125,7 @@ class OnlinePlaylistViewModel @Inject constructor(
         _isLoadingMore.value = true
 
         viewModelScope.launch(Dispatchers.IO) {
-            YouTube.playlistContinuation(tokenForManualLoad)
+            (pageBlock.youTube()?.playlistMore(tokenForManualLoad) ?: YouTubeModule.off())
                 .onSuccess { playlistContinuationPage ->
                     val currentSongs = playlistSongs.value.toMutableList()
                     currentSongs.addAll(playlistContinuationPage.songs)

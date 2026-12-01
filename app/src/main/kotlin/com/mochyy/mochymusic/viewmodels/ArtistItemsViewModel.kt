@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.viewmodels
 
+import com.mochyy.mochymusic.modules.builtin.YouTubeModule
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -29,6 +30,7 @@ class ArtistItemsViewModel
 constructor(
     @ApplicationContext val context: Context,
     savedStateHandle: SavedStateHandle,
+    private val pageBlock: com.mochyy.mochymusic.blocks.PageBlock,
 ) : ViewModel() {
     val artistId: String? = savedStateHandle.get<String>("artistId")
     private val browseId = savedStateHandle.get<String>("browseId")!!
@@ -50,13 +52,12 @@ constructor(
 
     private fun load() {
         viewModelScope.launch {
-            YouTube
-                .artistItems(
+            (pageBlock.youTube()?.artistItems(
                     BrowseEndpoint(
                         browseId = browseId,
                         params = params,
                     ),
-                ).onSuccess { artistItemsPage ->
+                ) ?: YouTubeModule.off()).onSuccess { artistItemsPage ->
                     val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                     val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
                     title.value = artistItemsPage.title
@@ -82,8 +83,7 @@ constructor(
         val continuation = oldItemsPage.continuation ?: return
         loadingMore = true
         viewModelScope.launch {
-            YouTube
-                .artistItemsContinuation(continuation)
+            (pageBlock.youTube()?.artistItemsMore(continuation) ?: YouTubeModule.off())
                 .onSuccess { artistItemsContinuationPage ->
                     val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                     val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)

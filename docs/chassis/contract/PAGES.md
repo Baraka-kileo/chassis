@@ -52,6 +52,17 @@ ticket (the Play block), so the module decides what "play all" means.
 - A queue is cut at 100 songs, and at most 4 songs are matched at once, so a huge playlist
   can't freeze the phone.
 
+## Full pages (roadmap 5c, row 3)
+
+- `PageHeader` gains `year`, `stats` (one short line of numbers) and `banner` (a wide
+  picture). Web, script and bridge carry them; `BlockPageScreen` shows year and stats with the count.
+- `PageShelfIds`: the ids an artist page shares (`top-songs`, `albums`, `singles`, `videos`,
+  `playlists`, `related`), so a look can place them. Any other id still works.
+- **YouTube:** the built-in YouTube module answers `page(ref)` for artists (UC…), albums
+  (MPRE…) and playlists, with `cursor` for long playlists. The app's own artist, album and
+  playlist screens get YouTube's raw pages through the module (TEMPORARY, like LegacyItems), so
+  with the module off they show their "couldn't load" state.
+
 ## Not done yet
 
 - **Matching as a module job.** Today the player keys every song by an id from Mochy's own
@@ -59,4 +70,4 @@ ticket (the Play block), so the module decides what "play all" means.
   playlists from other services). Next: a module can fill Matching itself, so a catalog
   matches against its own songs.
 - Song menus (long-press) for module items.
-- "Load more" (`cursor`) on pages.
+- "Load more" (`cursor`) on `BlockPageScreen` (the YouTube module already sends one).

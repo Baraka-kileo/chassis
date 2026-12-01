@@ -123,10 +123,12 @@ fun BlockPageScreen(
 
     GeneratedPlaylistPage(
         title = title,
-        coverUrl = page.header.art,
+        coverUrl = page.header.art ?: page.header.banner,
         // the description is a line about the page, not a person, so it goes with the count (no avatar)
         stats = listOfNotNull(
             page.header.subtitle ?: stringResource(R.string.block_n_items, count),
+            page.header.year?.toString(),
+            page.header.stats,
             page.header.description?.takeIf { it.isNotBlank() && it.length <= 60 },
         ).joinToString(" · "),
         lazyListState = lazyListState,

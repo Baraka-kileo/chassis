@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.viewmodels
 
+import com.mochyy.mochymusic.modules.builtin.YouTubeModule
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -28,6 +29,7 @@ class AlbumViewModel
 constructor(
     private val database: MusicDatabase,
     savedStateHandle: SavedStateHandle,
+    private val pageBlock: com.mochyy.mochymusic.blocks.PageBlock,
 ) : ViewModel() {
     val albumId = savedStateHandle.get<String>("albumId")!!
     val playlistId = MutableStateFlow("")
@@ -66,8 +68,7 @@ constructor(
             // a saved album can start its automix before YouTube has answered
             album?.album?.playlistId?.let { if (playlistId.value.isEmpty()) playlistId.value = it }
             album?.artists?.firstOrNull()?.id?.let(::loadMoreByArtist)
-            YouTube
-                .album(albumId)
+            (pageBlock.youTube()?.albumPage(albumId) ?: YouTubeModule.off())
                 .onSuccess {
                     loadFailed.value = false
                     playlistId.value = it.album.playlistId
@@ -95,7 +96,7 @@ constructor(
                                 val artistEntity = database.getArtistById(artistId)
                                 if (artistEntity != null && artistEntity.thumbnailUrl == null) {
                                     val preferredThumbnailUrl = ArtistImageResolver.resolveThumbnail(artistEntity)
-                                    YouTube.artist(artistId).onSuccess { artistPage ->
+                                    (pageBlock.youTube()?.artistPage(artistId) ?: YouTubeModule.off()).onSuccess { artistPage ->
                                         database.query {
                                             getArtistById(artistId)?.let { currentArtist ->
                                                 update(currentArtist, artistPage, preferredThumbnailUrl)
@@ -166,7 +167,7 @@ constructor(
         moreByArtistFor = artistId
         viewModelScope.launch(Dispatchers.IO) {
             val page = ArtistPageCache.page(artistId)
-                ?: YouTube.artist(artistId).getOrNull()?.also { ArtistPageCache.putPage(artistId, it) }
+                ?: (pageBlock.youTube()?.artistPage(artistId) ?: YouTubeModule.off()).getOrNull()?.also { ArtistPageCache.putPage(artistId, it) }
                 ?: return@launch
             moreByArtist.value = page.sections
                 .filter { it.items.firstOrNull() is AlbumItem }

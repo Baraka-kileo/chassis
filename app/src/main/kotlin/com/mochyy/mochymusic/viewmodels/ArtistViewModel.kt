@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.viewmodels
 
+import com.mochyy.mochymusic.modules.builtin.YouTubeModule
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -76,6 +77,7 @@ class ArtistViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val database: MusicDatabase,
     savedStateHandle: SavedStateHandle,
+    private val pageBlock: com.mochyy.mochymusic.blocks.PageBlock,
 ) : ViewModel() {
     val artistId = savedStateHandle.get<String>("artistId")!!
 
@@ -191,7 +193,7 @@ class ArtistViewModel @Inject constructor(
             val hideExplicit = context.dataStore.get(HideExplicitKey, false)
             val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
             val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, true)
-            YouTube.artist(artistId)
+            (pageBlock.youTube()?.artistPage(artistId) ?: YouTubeModule.off())
                 .onSuccess { page ->
                     val filteredSections = page.sections
                         .map { section ->
@@ -252,7 +254,7 @@ class ArtistViewModel @Inject constructor(
         val shown = section.items.filterIsInstance<SongItem>()
         val more = section.moreEndpoint ?: return shown
         val all = withContext(Dispatchers.IO) {
-            withTimeoutOrNull(8_000) { YouTube.artistItems(more).getOrNull() }
+            withTimeoutOrNull(8_000) { (pageBlock.youTube()?.artistItems(more) ?: YouTubeModule.off()).getOrNull() }
         }?.items?.filterIsInstance<SongItem>()
         return all?.takeIf { it.isNotEmpty() } ?: shown
     }
@@ -266,7 +268,7 @@ class ArtistViewModel @Inject constructor(
                 database.query { update(existing.album.toggleLike()) }
                 return@launch
             }
-            YouTube.album(album.browseId).onSuccess { albumPage ->
+            (pageBlock.youTube()?.albumPage(album.browseId) ?: YouTubeModule.off()).onSuccess { albumPage ->
                 database.transaction { insert(albumPage) }
                 database.album(album.browseId).first()?.let { saved ->
                     database.query { update(saved.album.toggleLike()) }

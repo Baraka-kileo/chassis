@@ -1085,6 +1085,7 @@ export default {
 <tr><th>field</th><th>where</th><th>what it is</th><th>default</th></tr>
 <tr><td><code>saved</code></td><td>an item, a page's header</td><td>the person saved it (fills the heart)</td><td>not saved</td></tr>
 <tr><td><code>editable</code></td><td>a page's header</td><td>it's the person's own playlist: songs can come out, it can be renamed and deleted</td><td><code>false</code></td></tr>
+<tr><td><code>year</code>, <code>stats</code>, <code>banner</code></td><td>a page's header</td><td>an album's year; one short line of numbers ("12M monthly listeners"); a wide picture for an artist</td><td>none</td></tr>
 </table></div>
 
 <h2>Rules the app checks</h2>
@@ -1331,7 +1332,9 @@ SHAPES
   Item   {"id" (the ticket), "title", "kind": song|album|artist|playlist, "subtitle",
           "art" (https only), "durationMs", "explicit", "playable", "saved" (fills the heart)}
   Header {"title", "subtitle", "kind", "description", "art", "playable", "saved",
-          "editable" (the person's own playlist)}
+          "editable" (the person's own playlist), "year" (an album's), "stats" (one short line,
+          e.g. "12M monthly listeners"), "banner" (a wide picture for an artist)}
+  Artist page shelf ids everyone shares: top-songs, albums, singles, videos, playlists, related
   Track  {"title", "artist" (commas) or "artists" [..], "duration" (seconds) or "durationMs",
           "album", "isrc", "id"}
   Styles: row, round-row, list-grid, chart, list. Unknown styles draw as row.

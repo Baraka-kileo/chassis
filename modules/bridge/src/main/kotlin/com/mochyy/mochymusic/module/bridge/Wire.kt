@@ -49,6 +49,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -550,6 +551,9 @@ internal object Wire {
             put("playable", page.header.playable)
             page.header.saved?.let { put("saved", it) }
             put("editable", page.header.editable)
+            page.header.year?.let { put("year", it) }
+            put("stats", page.header.stats)
+            put("banner", page.header.banner)
         })
         put("shelves", shelfList(page.shelves))
         put("cursor", page.cursor)
@@ -567,6 +571,9 @@ internal object Wire {
             playable = h.bool("playable"),
             saved = (h["saved"] as? JsonPrimitive)?.booleanOrNull,
             editable = h.bool("editable"),
+            year = (h["year"] as? JsonPrimitive)?.intOrNull?.takeIf { it in 1..9999 },
+            stats = h.text("stats")?.take(80),
+            banner = h.text("banner"),
         )
         return PageResult(header, shelvesOf(o["shelves"]), o.text("cursor"))
     }

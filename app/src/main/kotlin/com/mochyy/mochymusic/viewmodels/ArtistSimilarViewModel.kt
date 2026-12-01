@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.viewmodels
 
+import com.mochyy.mochymusic.modules.builtin.YouTubeModule
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -36,6 +37,7 @@ data class SimilarGroups(
 @HiltViewModel
 class ArtistSimilarViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
+    private val pageBlock: com.mochyy.mochymusic.blocks.PageBlock,
 ) : ViewModel() {
     val artistId = savedStateHandle.get<String>("artistId")!!
 
@@ -67,7 +69,7 @@ class ArtistSimilarViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val page = _page.value ?: YouTube.artist(artistId)
+            val page = _page.value ?: (pageBlock.youTube()?.artistPage(artistId) ?: YouTubeModule.off())
                 .onFailure(::reportException)
                 .getOrNull()
                 ?.also {
@@ -96,7 +98,7 @@ class ArtistSimilarViewModel @Inject constructor(
                 artists.take(5).map { artist ->
                     async {
                         ArtistPageCache.page(artist.id)
-                            ?: withTimeoutOrNull(8_000) { YouTube.artist(artist.id).getOrNull() }
+                            ?: withTimeoutOrNull(8_000) { (pageBlock.youTube()?.artistPage(artist.id) ?: YouTubeModule.off()).getOrNull() }
                                 ?.also { ArtistPageCache.putPage(artist.id, it) }
                     }
                 }.awaitAll()

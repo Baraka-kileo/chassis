@@ -19,7 +19,27 @@ data class PageHeader @JvmOverloads constructor(
     val saved: Boolean? = null,
     /** true when it's the person's own playlist: songs can be taken out, and it can be renamed or deleted */
     val editable: Boolean = false,
+    /** an album's year */
+    val year: Int? = null,
+    /** one short line of numbers, for example an artist's "12M monthly listeners" */
+    val stats: String? = null,
+    /** a wide picture link for the top of an artist's page */
+    val banner: String? = null,
 )
+
+/**
+ * The shelf ids an artist page uses when it has them, so a look can place them (roadmap 5c). Any
+ * other id is fine too; these are only the ones everyone shares.
+ */
+object PageShelfIds {
+    const val TOP_SONGS = "top-songs"
+    const val ALBUMS = "albums"
+    const val SINGLES = "singles"
+    const val VIDEOS = "videos"
+    const val PLAYLISTS = "playlists"
+    /** "fans also like", "other versions", "more like this" */
+    const val RELATED = "related"
+}
 
 /** a module's answer for one page */
 data class PageResult @JvmOverloads constructor(

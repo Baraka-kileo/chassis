@@ -54,4 +54,35 @@ class YouTubeModuleTest {
         assertTrue(module.suggestions("abba").isEmpty())
         assertNull(module.legacyRoute(ItemRef("youtube", "nothing")))
     }
+
+    @Test fun pagesBecomePlainPages() {
+        assertEquals(ItemKind.ARTIST, YouTubeModule.kindOfId("UC123"))
+        assertEquals(ItemKind.ALBUM, YouTubeModule.kindOfId("MPREb_1"))
+        assertEquals(ItemKind.PLAYLIST, YouTubeModule.kindOfId("VLPL1"))
+
+        val albumPage = com.music.innertube.pages.AlbumPage(album = album, songs = listOf(song), otherVersions = listOf(album))
+        val a = YouTubeModule.albumResult(albumPage)
+        assertEquals(ItemKind.ALBUM, a.header.kind)
+        assertEquals(2020, a.header.year)
+        assertEquals(listOf(com.mochyy.mochymusic.module.PageShelfIds.TOP_SONGS, com.mochyy.mochymusic.module.PageShelfIds.RELATED), a.shelves.map { it.id })
+
+        val playlistPage = com.music.innertube.pages.PlaylistPage(playlist = playlist, songs = listOf(song), songsContinuation = "more", continuation = null)
+        val p = YouTubeModule.playlistResult(playlistPage)
+        assertEquals("20 songs", p.header.stats)
+        assertEquals("more", p.cursor)
+
+        val artistPage = com.music.innertube.pages.ArtistPage(
+            artist = artist,
+            sections = listOf(
+                com.music.innertube.pages.ArtistSection("Top songs", listOf(song), null),
+                com.music.innertube.pages.ArtistSection("Albums", listOf(album), null),
+                com.music.innertube.pages.ArtistSection("Fans might also like", listOf(artist), null),
+            ),
+            description = "About", subscriberCountText = "1M subscribers", monthlyListenerCount = "5M monthly audience", subscribed = true,
+        )
+        val r = YouTubeModule.artistResult(artistPage)
+        assertEquals("5M monthly audience", r.header.stats)
+        assertEquals(true, r.header.saved)
+        assertEquals(listOf("top-songs", "albums", "related"), r.shelves.map { it.id })
+    }
 }

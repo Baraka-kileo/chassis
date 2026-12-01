@@ -22,6 +22,10 @@ import com.mochyy.mochymusic.module.ModuleField
 import com.mochyy.mochymusic.module.ModuleFields
 import com.mochyy.mochymusic.module.ModuleHost
 import com.mochyy.mochymusic.module.ModuleInfo
+import com.mochyy.mochymusic.module.PageHeader
+import com.mochyy.mochymusic.module.PageModule
+import com.mochyy.mochymusic.module.PageResult
+import com.mochyy.mochymusic.module.PageShelfIds
 import com.mochyy.mochymusic.module.SearchModule
 import com.mochyy.mochymusic.module.SearchRequest
 import com.mochyy.mochymusic.module.SearchSuggestModule
@@ -35,14 +39,20 @@ import com.music.innertube.models.PlaylistItem
 import com.music.innertube.models.SongItem
 import com.music.innertube.models.YTItem
 import com.music.innertube.models.SearchSuggestions
+import com.music.innertube.models.BrowseEndpoint
+import com.music.innertube.pages.AlbumPage
+import com.music.innertube.pages.ArtistItemsPage
+import com.music.innertube.pages.ArtistPage
 import com.music.innertube.pages.HomePage
+import com.music.innertube.pages.PlaylistContinuationPage
+import com.music.innertube.pages.PlaylistPage
 import com.music.innertube.pages.SearchResult
 import com.music.innertube.pages.SearchSummaryPage
 import java.util.concurrent.ConcurrentHashMap
 
-class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, ModuleFields, LegacyItems {
+class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, PageModule, ModuleFields, LegacyItems {
 
-    override val adds: Set<ModuleFeature> = setOf(ModuleFeature.Home, ModuleFeature.Search)
+    override val adds: Set<ModuleFeature> = setOf(ModuleFeature.Home, ModuleFeature.Search, ModuleFeature.Pages)
 
     override val info = ModuleInfo(
         id = Id,
@@ -154,6 +164,42 @@ class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, ModuleField
     override suspend fun suggestions(query: String): List<String> =
         if (!fillsSearch) emptyList() else suggestionsPage(query).getOrNull()?.queries.orEmpty()
 
+    // ---- Pages (row 3) ----
+
+    /** TEMPORARY, like [homePage]: the raw pages for the app's own artist, album and playlist screens */
+    suspend fun artistPage(id: String): Result<ArtistPage> =
+        YouTube.artist(id).onSuccess { page -> remember(page.artist); page.sections.forEach { it.items.forEach(::remember) } }
+
+    suspend fun artistItems(endpoint: BrowseEndpoint): Result<ArtistItemsPage> =
+        YouTube.artistItems(endpoint).onSuccess { it.items.forEach(::remember) }
+
+    suspend fun artistItemsMore(continuation: String) =
+        YouTube.artistItemsContinuation(continuation).onSuccess { it.items.forEach(::remember) }
+
+    suspend fun albumPage(id: String, withSongs: Boolean = true): Result<AlbumPage> =
+        YouTube.album(id, withSongs).onSuccess { page -> remember(page.album); page.songs.forEach(::remember) }
+
+    suspend fun playlistPage(id: String): Result<PlaylistPage> =
+        YouTube.playlist(id).onSuccess { page -> remember(page.playlist); page.songs.forEach(::remember) }
+
+    suspend fun playlistMore(continuation: String): Result<PlaylistContinuationPage> =
+        YouTube.playlistContinuation(continuation).onSuccess { it.songs.forEach(::remember) }
+
+    override suspend fun page(ref: ItemRef, cursor: String?): PageResult? {
+        val id = ref.id
+        return when (kindOfId(id)) {
+            ItemKind.ARTIST -> if (cursor != null) null else artistPage(id).getOrNull()?.let(::artistResult)
+            ItemKind.ALBUM -> if (cursor != null) null else albumPage(id).getOrNull()?.let(::albumResult)
+            else -> if (cursor != null) {
+                playlistMore(cursor).getOrNull()?.let { more ->
+                    PageResult(PageHeader(title = ""), listOf(Shelf("songs", "", more.songs.map(::item), ShelfStyle.LIST)), more.continuation)
+                }
+            } else {
+                playlistPage(id).getOrNull()?.let(::playlistResult)
+            }
+        }
+    }
+
     private fun remember(item: YTItem) { items[item.id] = item }
 
     override fun legacyItem(ref: ItemRef): Any? = items[ref.id]
@@ -168,6 +214,9 @@ class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, ModuleField
     companion object {
         const val Id = SourceModules.YouTubeId
         const val FillHome = "fillHome"
+
+        /** what a screen gets while the YouTube module is off: a failure, so it shows its "couldn't load" state */
+        fun <T> off(): Result<T> = Result.failure(IllegalStateException("The YouTube Music module is off"))
         const val FillSearch = "fillSearch"
 
         /** the app's filters are kinds of item; YouTube calls them search filters */
@@ -197,6 +246,65 @@ class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, ModuleField
                 subtitle = listOfNotNull(yt.author?.name, yt.songCountText).joinToString(" • ").ifEmpty { null },
                 art = yt.thumbnail, playable = true,
             )
+        }
+
+        /** YouTube's ids say what they are: UC… is an artist's channel, MPRE… an album, the rest playlists */
+        fun kindOfId(id: String): String = when {
+            id.startsWith("UC") || id.startsWith("FEmusic_library_privately_owned_artist") -> ItemKind.ARTIST
+            id.startsWith("MPRE") -> ItemKind.ALBUM
+            else -> ItemKind.PLAYLIST
+        }
+
+        fun artistResult(page: ArtistPage) = PageResult(
+            header = PageHeader(
+                title = page.artist.title, art = page.artist.thumbnail, kind = ItemKind.ARTIST,
+                description = page.description, playable = page.sections.any { s -> s.items.any { it is SongItem } },
+                saved = page.subscribed, stats = page.monthlyListenerCount ?: page.subscriberCountText,
+            ),
+            shelves = page.sections.mapIndexedNotNull { index, section ->
+                val found = section.items.map(::item)
+                if (found.isEmpty()) null
+                else Shelf(artistShelfId(index, section.title, section.items), section.title, found,
+                    styleOf(section.items).let { if (it == ShelfStyle.LIST_GRID) ShelfStyle.LIST else it })
+            },
+        )
+
+        fun albumResult(page: AlbumPage) = PageResult(
+            header = PageHeader(
+                title = page.album.title, subtitle = page.album.artists?.joinToString(", ") { it.name },
+                art = page.album.thumbnail, kind = ItemKind.ALBUM, description = page.description,
+                playable = page.songs.isNotEmpty(), year = page.album.year,
+            ),
+            shelves = listOfNotNull(
+                Shelf(PageShelfIds.TOP_SONGS, page.album.title, page.songs.map(::item), ShelfStyle.LIST).takeIf { page.songs.isNotEmpty() },
+                Shelf(PageShelfIds.RELATED, "", page.otherVersions.map(::item), ShelfStyle.ROW).takeIf { page.otherVersions.isNotEmpty() },
+            ),
+        )
+
+        fun playlistResult(page: PlaylistPage) = PageResult(
+            header = PageHeader(
+                title = page.playlist.title, subtitle = page.playlist.author?.name, art = page.playlist.thumbnail,
+                kind = ItemKind.PLAYLIST, playable = page.songs.isNotEmpty(), stats = page.playlist.songCountText,
+            ),
+            shelves = listOfNotNull(
+                Shelf("songs", page.playlist.title, page.songs.map(::item), ShelfStyle.LIST).takeIf { page.songs.isNotEmpty() },
+                page.related?.takeIf { it.isNotEmpty() }?.let { Shelf(PageShelfIds.RELATED, "", it.map(::item), ShelfStyle.ROW) },
+            ),
+            cursor = page.songsContinuation,
+        )
+
+        /** the shared ids for an artist's shelves, from what is on them; YouTube's titles change with the language */
+        private fun artistShelfId(index: Int, title: String, items: List<YTItem>): String {
+            val t = title.lowercase()
+            return when {
+                index == 0 && items.all { it is SongItem } -> PageShelfIds.TOP_SONGS
+                "single" in t -> PageShelfIds.SINGLES
+                "album" in t -> PageShelfIds.ALBUMS
+                "video" in t -> PageShelfIds.VIDEOS
+                "playlist" in t -> PageShelfIds.PLAYLISTS
+                items.all { it is ArtistItem } -> PageShelfIds.RELATED
+                else -> "section-$index"
+            }
         }
 
         /** songs draw as lines, artists as circles, the rest as covers */
