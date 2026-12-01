@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..900&display=swap">
 <!-- bump ?v= on the css and js links whenever they change, or browsers keep showing the old copy for up to 10 minutes -->
-<link rel="stylesheet" href="../assets/css/site.css?v=20261201a">
+<link rel="stylesheet" href="../assets/css/site.css?v=20261201b">
 <script>try { if (localStorage.getItem("wikiSideFolded") === "1") document.documentElement.classList.add("side-folded"); } catch (e) {}</script>
 </head>
 <body>
@@ -1127,13 +1127,99 @@ export default {
 </ul>
 </article>
 
+<article class="page" id="modules-script" data-group="Modules" data-title="Script modules">
+<h1>Script modules</h1>
+<p class="sub">answer on the phone with a small JavaScript file, no server</p>
+<p>a script module is a normal module with one more file: <code>main.js</code>. instead of asking a server, the app runs your script on the phone and it gives back <b>the same JSON</b> a server would. use it when static files can't do the job (search, radio, a service's own API) and you don't want to run a server. later it's also how a module signs in to a service: the login stays on the phone.</p>
+
+<h2>Where you see it</h2>
+<p>nowhere new: its shelves show on Home, in Search, in Library and on pages, like every other module. the module's page lists what it adds.</p>
+
+<h2>How it works</h2>
+<div class="flow"><div>the app needs Home (or Search…)</div><i>→</i><div>it calls <code>home(request)</code> in your script</div><i>→</i><div>your script answers, it can <code>fetch</code> first</div><i>→</i><div>the app reads the JSON and draws it</div></div>
+
+<h2>Files</h2>
+<pre><code>my-module/
+  manifest.json   the same manifest, plus "script": "main.js"
+  main.js         one function for each job in "resources"</code></pre>
+<p>put the folder on any static host (a public GitHub repo works) and add the link to <code>manifest.json</code>. the app downloads <code>main.js</code> once and keeps a copy, so it still works offline. in a zip, <code>main.js</code> goes next to the manifest, and the manifest needs <code>"url"</code> (your service's address).</p>
+
+<h2>The smallest module</h2>
+<pre><code class="json">{
+  "id": "my-script",
+  "name": "My script",
+  "version": "1.0",
+  "script": "main.js",
+  "resources": ["home", "find", "tracks"]
+}</code></pre>
+<pre><code class="js">const songs = [
+  { id: "s1", title: "Blinding Lights", artist: "The Weeknd", duration: 200 },
+  { id: "s2", title: "Levitating", artist: "Dua Lipa", duration: 203 },
+];
+const item = (s) => ({ id: s.id, kind: "song", title: s.title, subtitle: s.artist, playable: true });
+
+function home(request) {
+  return { shelves: [{ id: "picks", title: "My picks", style: "list", items: songs.map(item) }] };
+}
+
+function find(request) {
+  const q = request.q.toLowerCase();
+  const found = songs.filter((s) => (s.title + " " + s.artist).toLowerCase().includes(q));
+  return { shelves: found.length ? [{ id: "found", title: "From my script", style: "list", items: found.map(item) }] : [] };
+}
+
+function tracks(request) {
+  return songs.filter((s) => s.id === request.id);
+}</code></pre>
+<div class="note">a fuller example with a page, a radio and storage is in the chassis repository under <code>docs/modules/sample-script</code>. try it now with <code>https://raw.githubusercontent.com/Baraka-kileo/chassis/proof/home-block/docs/modules/sample-script/manifest.json</code></div>
+
+<h2>The functions</h2>
+<p>write one for each job in <code>resources</code>. each gets one object, <code>request</code>, and returns the same JSON as that job's page. every value in <code>request</code> is text. a function can be <code>async</code>.</p>
+<div class="table"><table>
+<tr><th>function</th><th>request has</th><th>returns (see its page)</th></tr>
+<tr><td><code>home(request)</code></td><td><code>cursor</code>, <code>chip</code> when set</td><td>shelves (<a href="#modules-home">Home</a>)</td></tr>
+<tr><td><code>find(request)</code></td><td><code>q</code> (the words), <code>cursor</code>, <code>chip</code></td><td>shelves (<a href="#modules-search">Search</a>)</td></tr>
+<tr><td><code>library(request)</code></td><td><code>kind</code>, <code>cursor</code></td><td>shelves (<a href="#modules-library">Library</a>)</td></tr>
+<tr><td><code>radio(request)</code></td><td><code>title</code>, <code>artist</code>, <code>album</code>, <code>isrc</code>, <code>duration</code>, <code>id</code>, <code>cursor</code></td><td>tracks and a cursor (<a href="#modules-radio">Radio</a>)</td></tr>
+<tr><td><code>page(request)</code></td><td><code>id</code> (the ticket), <code>cursor</code></td><td>a page, or <code>null</code> (<a href="#modules-pages-play">Pages</a>)</td></tr>
+<tr><td><code>tracks(request)</code></td><td><code>id</code> (the ticket)</td><td>a list of songs (<a href="#modules-pages-play">Play</a>)</td></tr>
+</table></div>
+
+<h2>What your script can use</h2>
+<div class="table"><table>
+<tr><th>name</th><th>what it does</th></tr>
+<tr><td><code>await fetch(url, options)</code></td><td>like the browser's: <code>method</code>, <code>headers</code>, <code>body</code> (text or an object, sent as JSON). the answer has <code>status</code>, <code>ok</code>, <code>headers</code>, <code>await text()</code> and <code>await json()</code>. it goes through the app's own internet, with the same safety checks as every module</td></tr>
+<tr><td><code>storage.get(key)</code>, <code>storage.set(key, value)</code></td><td>small text kept for your module only, locked on the phone. <code>null</code> removes it</td></tr>
+<tr><td><code>settings</code></td><td>your module's settings, as the person set them (<code>settings.region</code>…)</td></tr>
+<tr><td><code>console.log(...)</code></td><td>writes to the app's log, for testing</td></tr>
+</table></div>
+<p>that's all. there are no files, no phone features and no other way to reach the internet.</p>
+
+<h2>Rules the app checks</h2>
+<div class="table"><table>
+<tr><th>rule</th><th>what happens</th></tr>
+<tr><td>each call is stopped after 20 seconds, or sooner when the app stops waiting (Home waits 8 s)</td><td>no answer from your module this time; even an endless loop is stopped</td></tr>
+<tr><td>32 MB of memory per call</td><td>the call stops, no answer</td></tr>
+<tr><td>the script throws, or returns something that isn't the right JSON</td><td>no answer; the error and its line in <code>main.js</code> go to the log</td></tr>
+<tr><td><code>main.js</code> up to 1 MB, a plain path ending in <code>.js</code></td><td>else the script isn't read</td></tr>
+<tr><td>each call starts fresh</td><td>keep what must last in <code>storage</code>, not in a variable</td></tr>
+<tr><td>a function you didn't write</td><td>that job gets no answer, nothing breaks</td></tr>
+</table></div>
+
+<h2>What works today</h2>
+<ul>
+  <li>Home, Search, Library, Radio, Pages and Play, from a link or a zip.</li>
+  <li>not yet: signing in to a service (it comes with the first login module), and playing songs straight from the script.</li>
+</ul>
+</article>
+
 <article class="page" id="modules-ai" data-group="Modules" data-title="Build a module with AI">
 <h1>Build a module with AI</h1>
 <p class="sub">copy one block, add your idea, get a module</p>
 <p>press the copy button on the block below, paste it into any AI tool (claude, chatgpt, gemini…), and add one sentence, like <i>"make a module that puts my favourite albums on Home"</i>. the block has everything the AI needs: the files, every field, the rules and how to test.</p>
 <pre><code>You are making a module for Chassis, an Android music app forked from Mochy Music
 (by realidkroo, GPL-3.0). The app never names a music service. Modules fill its blocks
-with plain JSON, served from a web address. No code runs inside the app.
+with plain JSON, served from a web address, or answered on the phone by a small script.
 
 FILES (a folder; the app adds it from the link to manifest.json)
   manifest.json   {"id","name","version","description","author","icon",
@@ -1147,6 +1233,14 @@ FILES (a folder; the app adds it from the link to manifest.json)
   radio?title=&amp;artist=  GET -> {"tracks":[Track],"cursor"}  more songs like a seed (needs a server
                                                          to follow the seed; a static file is a fixed list)
 Static files have no ".json" ending. A server gets every setting as a query parameter.
+
+NO SERVER? A SCRIPT: add "script": "main.js" to the manifest and write main.js with one
+function per resource: home(request), find(request), library(request), radio(request),
+page(request), tracks(request). Each returns the same JSON as above (it can be async).
+request holds the query parameters above as text (find gets q; page and tracks get id).
+The script can use: await fetch(url, {method, headers, body}) -> {status, ok, headers,
+text(), json()}; storage.get(key) / storage.set(key, value); settings.&lt;key&gt;; console.log.
+Nothing else (no files, no require). Each call starts fresh and stops after 20 s.
 
 SHAPES
   Shelf  {"id" (never changes), "title", "items":[Item], "style", "subtitle", "more": a ticket id}
@@ -4949,6 +5043,6 @@ val cover = rememberCover(song)</code></pre>
 </footer>
 </div>
 <script src="../assets/js/site.js?v=20261107g" defer></script>
-<script src="../assets/js/wiki.js?v=20261201a" defer></script>
+<script src="../assets/js/wiki.js?v=20261201b" defer></script>
 </body>
 </html>

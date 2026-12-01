@@ -7,6 +7,8 @@ works. When something fails, write what you saw next to it (or send a screenshot
 - Install the newest test build (the app first, then `chassis-sample-module.apk`).
 - JSON sample: Settings → Modules → Add a module → Add from a link →
   `https://raw.githubusercontent.com/Baraka-kileo/chassis/proof/home-block/docs/modules/sample-shelves/manifest.json`
+- Script sample:
+  `https://raw.githubusercontent.com/Baraka-kileo/chassis/proof/home-block/docs/modules/sample-script/manifest.json`
 - JSON Home page:
   `https://raw.githubusercontent.com/Baraka-kileo/chassis/proof/home-block/docs/modules/sample-home-page/manifest.json`
 - The JSON sample and the sample app are both called "Sample shelves". Turn on one at a time.
@@ -57,3 +59,14 @@ Legend: ✅ passed on a phone · ⬜ not tested yet
 ## 8. Settings
 - ⬜ The "Module Store" card is gone from Settings (Mochy's store only answers official builds)
 - ⬜ Each module's page lists what it adds: Home shelves, Search, Library, Radio, Pages…
+
+## 9. Script modules (a module's JavaScript, run on the phone)
+Add the script sample (link at the top). Turn the other samples off.
+- ⬜ Adding it shows "Sample script" with Home shelves, Search, Radio and Pages
+- ⬜ Home shows "Script picks" and "Script mixes"
+- ⬜ Search "queen": a "From the script" shelf with Bohemian Rhapsody and Dancing Queen
+- ⬜ After that search, Home shows a shelf "You searched for “queen”" (the script remembers)
+- ⬜ "Everything" opens a page of 8 songs; Play plays them
+- ⬜ Autoplay on, play a song from it to the end: the script's radio songs follow
+- ⬜ Turn on airplane mode, close and reopen the app: the shelves still show (the script was kept)
+- ⬜ The app stays smooth while the script answers (no freeze when Home opens)

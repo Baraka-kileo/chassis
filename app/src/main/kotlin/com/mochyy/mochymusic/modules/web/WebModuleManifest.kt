@@ -56,6 +56,9 @@ internal data class WebModuleManifest(
     val sheets: JsonElement? = null,
     // effects for the mixer: liveprog scripts in the zip, and for a module with its own code a native library (ModuleAudio.kt)
     val audio: JsonElement? = null,
+    // chassis: a JavaScript file that answers the module's resources (home, find, library, radio,
+    // page, tracks) on the phone, instead of a server. from the zip, or next to the manifest
+    val script: String? = null,
 ) {
     @Serializable
     data class Setting(
@@ -187,6 +190,13 @@ internal data class WebModuleManifest(
     /** answers GET /tracks/{id} with the songs a ticket plays */
     val hasTracks: Boolean get() = "tracks" in resourceNames
 
+    /** the script's path, only a plain relative .js path (no "..", no address) */
+    val scriptPath: String?
+        get() = script?.trim()?.trimStart('/')?.takeIf { path ->
+            path.endsWith(".js", ignoreCase = true) && "://" !in path && '\\' !in path &&
+                path.split('/').none { it.isEmpty() || it == "." || it == ".." }
+        }
+
     // the look as plain text, values that aren't text or numbers dropped
     val lookValues: Map<String, String> get() = look.asText()
 
@@ -203,7 +213,7 @@ internal data class WebModuleManifest(
         }
 
         private val SiteKeys = listOf("start_url", "display", "short_name", "icons")
-        private val ModuleKeys = listOf("resources", "look", "player", "players", "bar", "mini", "font", "pages", "actions", "glass", "floating", "background", "appBackground", "sheet", "menu", "audio")
+        private val ModuleKeys = listOf("resources", "look", "player", "players", "bar", "mini", "font", "pages", "actions", "glass", "floating", "background", "appBackground", "sheet", "menu", "audio", "script")
 
         // people paste the manifest's own link as often as the service's, both end up as the service's base
         fun baseOf(link: String): String? {

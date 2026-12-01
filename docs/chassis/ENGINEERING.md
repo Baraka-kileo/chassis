@@ -102,3 +102,6 @@ a copy button. "For devs" notes go in `docs/chassis/`, not in the wiki.
 - **The Kotlin compile doesn't check resources.** A new string in `res/values/` can still break
   the APK (an `'` must be written `\'`). Before you hand over an APK, run
   `:app:assembleArm64FossDebug`, not only `compileArm64FossDebugKotlin`.
+- **Prove a safety promise with a test before you trust it.** QuickJS 1.0.4 said nothing about
+  stopping a stuck script; a `while(true){}` test showed the app would hang, which led to 1.0.19.
+  Every limit a module can hit (time, memory, size) has a test.

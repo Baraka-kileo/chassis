@@ -51,6 +51,11 @@ import com.mochyy.mochymusic.modules.skin.SkinGlass
 import com.mochyy.mochymusic.modules.skin.SkinParser
 import com.mochyy.mochymusic.modules.skin.SkinSource
 import com.mochyy.mochymusic.modules.skin.appliedLook
+import com.mochyy.mochymusic.module.script.ScriptEngine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -395,64 +400,74 @@ internal class WebModule(
 
     // ---- Home, pages and songs (chassis blocks) -----------------------------------------------------
     // the same JSON as a zip's own code (BlockJson); a ticket is a path, so a folder of plain JSON
-    // files on any static host works: home, page/<id>, tracks/<id>
+    // files on any static host works: home, page/<id>, tracks/<id>. a module with a "script" answers
+    // the same calls on the phone instead (modules/script), with the same JSON
 
     override suspend fun home(request: HomeRequest): HomeResult {
         if (ModuleFeature.Home !in adds) return HomeResult(emptyList())
-        val params = buildList {
-            request.cursor?.let { add("cursor=${enc(it)}") }
-            request.chip?.let { add("chip=${enc(it)}") }
-        }
-        val text = getText("home", params) ?: return HomeResult(emptyList())
+        val text = answer(
+            "home", "home",
+            listOfNotNull(request.cursor?.let { "cursor" to it }, request.chip?.let { "chip" to it }),
+        ) ?: return HomeResult(emptyList())
         return BlockJson.home(text, info.id, ::safeArt)
     }
 
     override suspend fun search(request: SearchRequest): HomeResult {
         if (ModuleFeature.Search !in adds) return HomeResult(emptyList())
-        val params = buildList {
-            add("q=${enc(request.query)}")
-            request.cursor?.let { add("cursor=${enc(it)}") }
-            request.chip?.let { add("chip=${enc(it)}") }
-        }
         // the same answer as home: shelves, and if it has them chips and a cursor
-        val text = getText("find", params) ?: return HomeResult(emptyList())
+        val text = answer(
+            "find", "find",
+            listOfNotNull("q" to request.query, request.cursor?.let { "cursor" to it }, request.chip?.let { "chip" to it }),
+        ) ?: return HomeResult(emptyList())
         return BlockJson.home(text, info.id, ::safeArt)
     }
 
     override suspend fun library(request: LibraryRequest): HomeResult {
         if (ModuleFeature.Library !in adds) return HomeResult(emptyList())
-        val params = listOfNotNull(request.kind?.let { "kind=${enc(it)}" }, request.cursor?.let { "cursor=${enc(it)}" })
-        val text = getText("library", params) ?: return HomeResult(emptyList())
+        val text = answer(
+            "library", "library",
+            listOfNotNull(request.kind?.let { "kind" to it }, request.cursor?.let { "cursor" to it }),
+        ) ?: return HomeResult(emptyList())
         return BlockJson.home(text, info.id, ::safeArt)
     }
 
     override suspend fun radio(request: RadioRequest): RadioResult {
         if (ModuleFeature.Radio !in adds) return RadioResult(emptyList())
         val seed = request.seed
-        val params = buildList {
-            add("title=${enc(seed.title)}")
-            add("artist=${enc(seed.artists.joinToString(", "))}")
-            seed.album?.let { add("album=${enc(it)}") }
-            seed.isrc?.let { add("isrc=${enc(it)}") }
-            seed.durationMs?.let { add("duration=${it / 1000}") }
+        val params = listOfNotNull(
+            "title" to seed.title,
+            "artist" to seed.artists.joinToString(", "),
+            seed.album?.let { "album" to it },
+            seed.isrc?.let { "isrc" to it },
+            seed.durationMs?.let { "duration" to (it / 1000).toString() },
             // the module's own ticket for the seed, only when it's this module's
-            request.seedRef?.takeIf { it.moduleId == info.id }?.let { add("id=${enc(it.id)}") }
-            request.cursor?.let { add("cursor=${enc(it)}") }
-        }
-        val text = getText("radio", params) ?: return RadioResult(emptyList())
+            request.seedRef?.takeIf { it.moduleId == info.id }?.let { "id" to it.id },
+            request.cursor?.let { "cursor" to it },
+        )
+        val text = answer("radio", "radio", params) ?: return RadioResult(emptyList())
         return BlockJson.radio(text, info.id, ::safeArt)
     }
 
     override suspend fun page(ref: ItemRef, cursor: String?): PageResult? {
         if (ModuleFeature.Pages !in adds) return null
-        val text = getText("page/${enc(ref.id)}", listOfNotNull(cursor?.let { "cursor=${enc(it)}" })) ?: return null
+        val text = answer("page", "page/${enc(ref.id)}", listOfNotNull("id" to ref.id, cursor?.let { "cursor" to it }), inPath = "id") ?: return null
         return BlockJson.page(text, info.id, ::safeArt)
     }
 
     override suspend fun tracks(ref: ItemRef): List<PlayableTrack> {
         if (ModuleFeature.Play !in adds) return emptyList()
-        val text = getText("tracks/${enc(ref.id)}", emptyList()) ?: return emptyList()
+        val text = answer("tracks", "tracks/${enc(ref.id)}", listOf("id" to ref.id), inPath = "id") ?: return emptyList()
         return BlockJson.tracks(text, info.id, ::safeArt)
+    }
+
+    // one call's answer as JSON text, null when there's none. a script gets [params] as one object
+    // ({ q, cursor, … }); a web module gets them as a query string, except [inPath], already in [path]
+    private suspend fun answer(call: String, path: String, params: List<Pair<String, String>>, inPath: String? = null): String? {
+        if (manifest.scriptPath != null) {
+            val script = script() ?: return null
+            return script.call(call, JsonObject(params.associate { (key, value) -> key to JsonPrimitive(value) }))
+        }
+        return getText(path, params.filter { it.first != inPath }.map { (key, value) -> "${enc(key)}=${enc(value)}" })
     }
 
     // the answer's text, with the module's settings as query parameters like every other call; null when it didn't answer
@@ -462,6 +477,40 @@ internal class WebModule(
         val url = "$base/$path" + if (query.isEmpty()) "" else "?$query"
         val response = runCatching { host.http(HttpRequest(url, headers = headers)) }.getOrNull()
         return response?.takeIf { it.ok }?.text
+    }
+
+    // ---- the script source ------------------------------------------------------------------------
+    // the script is read once per app run: from the zip's files, or downloaded from next to the
+    // manifest and kept in the module's folder, so it still works offline. a failed read tries again
+    // on the next call
+
+    private val files: File? = files
+    private val scriptLock = Mutex()
+
+    @Volatile
+    private var engine: ScriptEngine? = null
+
+    private suspend fun script(): ScriptEngine? = engine ?: scriptLock.withLock {
+        engine ?: withContext(Dispatchers.IO) { readScript() }?.let { source ->
+            ScriptEngine(source, host = { if (::host.isInitialized) host else null }, settings = { settings.current() })
+        }?.also { engine = it }
+    }
+
+    private fun readScript(): String? {
+        val path = manifest.scriptPath ?: return null
+        files?.let { folder ->
+            val file = File(folder, path)
+            if (file.isFile && file.length() <= MaxScriptBytes) return runCatching { file.readText() }.getOrNull()
+        }
+        if (!::host.isInitialized) return null
+        val kept = File(host.folder, "script.js")
+        val fresh = runCatching { host.http(HttpRequest("$base/$path", headers = mapOf("User-Agent" to "Mochy"))) }.getOrNull()
+            ?.takeIf { it.ok && it.body.size <= MaxScriptBytes }?.text
+        if (fresh != null) {
+            runCatching { kept.writeText(fresh) }
+            return fresh
+        }
+        return kept.takeIf { it.isFile }?.let { runCatching { it.readText() }.getOrNull() }
     }
 
     // a picture only from a safe web address, the same rule as a song's cover
@@ -517,6 +566,7 @@ internal class WebModule(
 
     private companion object {
         const val MissMemoryMs = 30L * 60 * 1000
+        const val MaxScriptBytes = 1L * 1024 * 1024
         const val UnreachableRetryMs = 10L * 60 * 1000
         val headers = mapOf("Accept" to "application/json", "User-Agent" to "Mochy")
 

@@ -369,7 +369,7 @@
   }
 
   var Credit = "Chassis is an Android music app, a fork of Mochy Music by realidkroo (GPL-3.0). " +
-    "Modules are plain JSON files (or a server) that the app reads; no code runs inside the app.";
+    "Modules are plain JSON files, a server, or a small sandboxed script that answers with the same JSON.";
 
   function copyButton(label, getText) {
     var button = document.createElement("button");

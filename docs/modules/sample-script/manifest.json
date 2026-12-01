@@ -1,0 +1,15 @@
+{
+  "id": "sample-script",
+  "name": "Sample script",
+  "version": "1.0",
+  "description": "Home, search, a page, songs and a radio, answered by a small JavaScript file on the phone. No server.",
+  "author": "Chassis (a fork of Mochy Music by realidkroo)",
+  "script": "main.js",
+  "resources": [
+    "home",
+    "find",
+    "page",
+    "tracks",
+    "radio"
+  ]
+}

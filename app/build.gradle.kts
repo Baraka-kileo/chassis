@@ -533,6 +533,8 @@ dependencies {
     implementation(project(":modules:monochrome"))
     implementation(project(":modules:jiosaavn"))
     implementation(project(":modules:bridge"))
+    // chassis: runs a module's JavaScript (the script source)
+    implementation(project(":modules:script"))
 
 
     implementation(libs.ktor.client.core)

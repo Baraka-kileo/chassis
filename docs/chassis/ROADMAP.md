@@ -7,7 +7,7 @@ here and the builder guide in `docs/wiki/` (see rule 9 in [RULES.md](RULES.md)).
 |---|---|---|
 | 1 | **Contract first.** Grow Mochy's `modules/api` and the bridge with the new block shapes, as optional jobs (the version stays 3). | The shapes compile, and the bridge test passes. **Done.** |
 | 2 | **Block layer.** A part of the app that asks the modules for each block and collects the answers. | Home can ask "who fills Home?" and get a list. **Done** (Home, Search, Pages, Play). |
-| 3 | **Every screen becomes a block:** Library and Radio join Home, Search and Pages. Page blocks read module data. | Each main screen can be filled by a module. |
+| 3 | **Every screen becomes a block:** Library and Radio join Home, Search and Pages. Page blocks read module data. | Each main screen can be filled by a module. **Done.** |
 | 4 | **The script source:** a JS engine in the app (quickjs-kt) with a guarded `fetch`, for services that need a login. | A script module can log in and fill Home; its token never leaves the phone. |
 | 5 | **Spotify module.** It fills every block alone. | The Spotify module alone gives a full Spotify app. |
 | 6 | **Wrap YouTube.** Move the existing YouTube code into a module, block by block. No rewrite. | Home looks the same as before, but its shelves come from the YouTube module. |
@@ -38,7 +38,10 @@ cheaper to fix before 23 YouTube places depend on it.
   songs remembered (a second tap plays at once), Mochy's store card hidden in this fork.
 - **Step 3 done:** Library and Radio blocks (contract/LIBRARY-RADIO.md). Page blocks reading
   module data was dropped: the `shelves` block already does it (ENGINEERING.md, section 4).
-- **Next:** step 4 (the script source), then step 5 (Spotify).
+- **Step 4, first half done:** the script source (`modules/script`, wiki "Script modules",
+  `docs/modules/sample-script`). A module with `"script": "main.js"` answers every block on the
+  phone with the same JSON. The login part comes with step 5, where a real service needs it.
+- **Next:** step 5 (Spotify): the sign-in flow, then the module.
 - Every built thing waits in [TEST-CHECKLIST.md](TEST-CHECKLIST.md) for a phone test.
 
 ## Decision: the script source (for login services)
@@ -60,6 +63,13 @@ addresses). Why: it works on every phone the same way, which Mochy's "smooth on 
 phone" habit needs, and the script only gets what we bind. The script returns the same JSON
 shapes as a web module, so `BlockJson` reads it and nothing else changes. JavaScriptSandbox
 stays a later option for extra isolation where the phone supports it.
+
+**Version (checked 2026-12-01): quickjs-kt 1.0.19.** 1.0.4 (built for our Kotlin 2.3) can't
+stop a script stuck in an endless loop: a test proved the call hangs. Interrupts came in July
+2026 and were fixed on 2026-11-06 (1.0.17). 1.0.17+ is built with Kotlin 2.4; our 2.3 compiler
+reads it (Kotlin reads one version ahead), and the app build passes. 1.1.0 has a breaking change,
+so not yet. Each call: fresh engine, 32 MB memory, 512 KB stack, 20 s timeout, and the caller's
+cancel stops it at once (tests in `modules/script`).
 
 Sources: developer.android.com/jetpack/androidx/releases/javascriptengine,
 github.com/dokar3/quickjs-kt.
