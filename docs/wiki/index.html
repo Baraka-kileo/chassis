@@ -936,6 +936,15 @@ echo "built build/neon-night.mochyymodule.zip"</code></pre>
 <pre><code class="json">{ "suggestions": ["queen live", "queen greatest hits"] }</code></pre>
 <p>no results? answer <code>{ "shelves": [] }</code>. shelves and items have exactly the fields on <a href="#modules-home">home shelves</a>.</p>
 
+<h2>Signing in</h2>
+<p>your module needs an account? add a <code>signIn</code> block to the manifest. the module's page gets a sign-in button, the app opens your page, and keeps only the headers you name:</p>
+<pre><code class="json">"signIn": {
+  "url": "https://music.example.com/login",
+  "headers": ["authorization"],
+  "subtitle": "Your playlists in Chassis"
+}</code></pre>
+<p>https only, at most 4 header names. a server module gets them on every request to its address. a script reads them with <code>storage.get("signin.authorization")</code> and adds them to its own <code>fetch</code>. sign out clears them. the app's own accounts (Google, YouTube, Last.fm…) can't be signed into by a module.</p>
+
 <h2>A whole search module in 20 lines</h2>
 <p>search needs a server, because the answer depends on the words. a free cloudflare worker is enough:</p>
 <pre><code class="js">// worker.js: search over a small list, answered as shelves
@@ -1303,7 +1312,8 @@ with plain JSON, served from a web address, or answered on the phone by a small 
 FILES (a folder; the app adds it from the link to manifest.json)
   manifest.json   {"id","name","version","description","author","icon",
                    "resources": any of ["home","find","suggest","library","radio","page","tracks","edits"],
-                   "settings": optional list}
+                   "settings": optional list,
+                   "signIn": optional {"url","headers":["authorization"],"subtitle"}}
   home            GET -> {"shelves":[Shelf]}                 shelves for Home
   find?q=…&amp;chip=&amp;cursor=  GET -> {"shelves":[Shelf],"cursor"}  search results (needs a server or a
                   script). chip = song|album|artist|playlist|video, or none

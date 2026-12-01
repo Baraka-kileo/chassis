@@ -91,6 +91,12 @@ sealed interface ModuleOrigin {
 }
 
 /** a module as the settings show it */
+/**
+ * The blocks where several modules answer together, so the person picks who fills each one.
+ * Pages and saving aren't here: an item always opens and saves in the module it came from.
+ */
+val ChoosableBlocks = listOf(ModuleFeature.Home, ModuleFeature.Search, ModuleFeature.Library, ModuleFeature.Radio)
+
 data class ModuleEntry(
     val module: MochyModule,
     val origin: ModuleOrigin,
@@ -115,6 +121,8 @@ data class ModuleEntry(
     val coveredBy: String? = null,
     /** the settings drawn as sliders, with their ends */
     val ranges: Map<String, FieldRange> = emptyMap(),
+    /** the blocks the person took this module out of on the "Who fills each block" screen */
+    val blocksOff: Set<ModuleFeature> = emptySet(),
 ) {
     val id: String get() = module.info.id
 
@@ -135,6 +143,9 @@ data class ModuleEntry(
     val active: Boolean get() = enabled && account is AccountState.SignedIn
 
     fun adds(feature: ModuleFeature): Boolean = feature in module.adds
+
+    /** on, signed in, has this block, and the person left it in: only then does it fill the block */
+    fun fills(feature: ModuleFeature): Boolean = active && adds(feature) && feature !in blocksOff
 }
 
 @Singleton
@@ -216,6 +227,17 @@ class ModuleRegistry @Inject constructor(
         }.toMap()
     }
 
+    /** the blocks the person took [id] out of; each block keeps its other modules */
+    private fun blocksOff(id: String): Set<ModuleFeature> =
+        ChoosableBlocks.filterTo(mutableSetOf()) { prefs.getBoolean("block_off_${it.name}_$id", false) }
+
+    /** puts [id] in or out of one block, like Home or Search, and leaves the module on for the rest */
+    fun setFills(id: String, feature: ModuleFeature, fills: Boolean) {
+        if (feature !in ChoosableBlocks) return
+        prefs.edit { if (fills) remove("block_off_${feature.name}_$id") else putBoolean("block_off_${feature.name}_$id", true) }
+        refresh()
+    }
+
     fun setPick(id: String, choiceId: String, optionId: String) {
         prefs.edit { putString("pick_${id}_$choiceId", optionId) }
         refresh()
@@ -272,6 +294,7 @@ class ModuleRegistry @Inject constructor(
                 update = updates.update(id),
                 checkedAt = updates.checkedAt(id),
                 ranges = (module as? FieldRanges)?.ranges.orEmpty(),
+                blocksOff = blocksOff(id),
             )
         }.sortedBy { entry -> order.indexOf(entry.id).let { if (it < 0) Int.MAX_VALUE else it } }
         // the looks that are on, highest first: where two bring the same setting, player, font or glass, the higher one wins

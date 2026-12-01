@@ -576,6 +576,9 @@ fun NavGraphBuilder.navigationBuilder(
     ) {
         com.mochyy.mochymusic.ui.blocks.BlockPageScreen(navController = navController, snackbarHostState = snackbarHostState)
     }
+    composable(com.mochyy.mochymusic.ui.blocks.BlockRoutes.Fillers) {
+        com.mochyy.mochymusic.ui.blocks.BlockFillersScreen(navController = navController)
+    }
     composable(com.mochyy.mochymusic.ui.blocks.BlockRoutes.HomeShelves) {
         com.mochyy.mochymusic.ui.blocks.HomeShelvesScreen(navController = navController)
     }

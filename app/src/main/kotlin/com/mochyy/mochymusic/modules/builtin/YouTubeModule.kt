@@ -11,7 +11,6 @@
 package com.mochyy.mochymusic.modules.builtin
 
 import com.mochyy.mochymusic.blocks.LegacyItems
-import com.mochyy.mochymusic.module.FieldKind
 import com.mochyy.mochymusic.module.HomeModule
 import com.mochyy.mochymusic.module.HomeRequest
 import com.mochyy.mochymusic.module.HomeResult
@@ -19,8 +18,6 @@ import com.mochyy.mochymusic.module.Item
 import com.mochyy.mochymusic.module.ItemKind
 import com.mochyy.mochymusic.module.ItemRef
 import com.mochyy.mochymusic.module.ModuleFeature
-import com.mochyy.mochymusic.module.ModuleField
-import com.mochyy.mochymusic.module.ModuleFields
 import com.mochyy.mochymusic.module.ModuleHost
 import com.mochyy.mochymusic.module.LibraryEditModule
 import com.mochyy.mochymusic.module.ModuleInfo
@@ -59,7 +56,7 @@ import com.music.innertube.pages.SearchResult
 import com.music.innertube.pages.SearchSummaryPage
 import java.util.concurrent.ConcurrentHashMap
 
-class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, PageModule, RadioModule, LibraryEditModule, ModuleFields, LegacyItems {
+class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, PageModule, RadioModule, LibraryEditModule, LegacyItems {
 
     init { instance = this }
 
@@ -73,32 +70,6 @@ class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, PageModule,
     )
 
     override fun attach(host: ModuleHost) {}
-
-    override val fields = listOf(
-        ModuleField(
-            id = FillHome,
-            label = "Fill Home",
-            kind = FieldKind.Toggle,
-            default = "true",
-            description = "YouTube Music's feed on Home. Off leaves Home to your other modules.",
-        ),
-        ModuleField(
-            id = FillSearch,
-            label = "Fill Search",
-            kind = FieldKind.Toggle,
-            default = "true",
-            description = "YouTube Music's results and suggestions in Search. Off leaves Search to your other modules.",
-        ),
-    )
-
-    @Volatile private var values: Map<String, String> = emptyMap()
-
-    override fun onFields(values: Map<String, String>) {
-        this.values = values
-    }
-
-    val fillsHome: Boolean get() = values[FillHome] != "false"
-    val fillsSearch: Boolean get() = values[FillSearch] != "false"
 
     // the YouTube items behind the last shelves, so a tap opens or plays them the old way (see LegacyItems)
     private val items = ConcurrentHashMap<String, YTItem>()
@@ -119,7 +90,6 @@ class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, PageModule,
     suspend fun charts() = YouTube.getChartsPage()
 
     override suspend fun home(request: HomeRequest): HomeResult {
-        if (!fillsHome) return HomeResult(emptyList())
         val page = homePage(params = request.chip, continuation = request.cursor).getOrNull() ?: return HomeResult(emptyList())
         return HomeResult(
             shelves = page.sections.mapIndexedNotNull { index, section ->
@@ -152,7 +122,6 @@ class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, PageModule,
         YouTube.searchSuggestions(query).onSuccess { it.recommendedItems.forEach(::remember) }
 
     override suspend fun search(request: SearchRequest): HomeResult {
-        if (!fillsSearch) return HomeResult(emptyList())
         val filter = request.chip?.let(::filterFor)
         if (request.cursor != null || filter != null) {
             val result = (request.cursor?.let { searchMore(it) } ?: filter?.let { searchFiltered(request.query, it) })?.getOrNull()
@@ -173,7 +142,7 @@ class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, PageModule,
     }
 
     override suspend fun suggestions(query: String): List<String> =
-        if (!fillsSearch) emptyList() else suggestionsPage(query).getOrNull()?.queries.orEmpty()
+        suggestionsPage(query).getOrNull()?.queries.orEmpty()
 
     // ---- Pages (row 3) ----
 
@@ -233,6 +202,12 @@ class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, PageModule,
         val tracks = result.items.filter { it.id != videoId }.map(::playable)
         return RadioResult(tracks, result.continuation)
     }
+
+    // ---- Account (row 6) ----
+    // TEMPORARY, like [homePage]: the signed-in account's name and picture, for Profile, Home and
+    // the sign-in screens. Signing in itself stays the app's YouTube sign-in for now.
+
+    suspend fun accountInfo() = YouTube.accountInfo()
 
     // ---- Library and saving (row 5) ----
     // TEMPORARY, like [homePage]: the account's library and every edit, for the app's own library
@@ -298,7 +273,6 @@ class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, PageModule,
 
     companion object {
         const val Id = "youtube-music"
-        const val FillHome = "fillHome"
 
         @Volatile private var instance: YouTubeModule? = null
 
@@ -322,7 +296,6 @@ class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, PageModule,
 
         /** what a screen gets while the YouTube module is off: a failure, so it shows its "couldn't load" state */
         fun off(): Result<Nothing> = Result.failure(IllegalStateException("The YouTube Music module is off"))
-        const val FillSearch = "fillSearch"
 
         /** the app's filters are kinds of item; YouTube calls them search filters */
         fun filterFor(kind: String): YouTube.SearchFilter? = when (kind) {

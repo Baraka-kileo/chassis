@@ -55,6 +55,29 @@ SOURCES  who gives the things, and how           JSON files · server · JS scri
 | a login (Spotify, Tidal, Apple) | **a JS script** | the token stays on the phone; a server would see it |
 | heavy work (YouTube cipher, web views) | **a Kotlin pack** | only code can do it; the person approves it |
 
+### The customisability rule (decided 2026-12-01 with the owner)
+
+**Everything people see is designable, not only arrangeable.** The player is the bar: it is made of
+pieces (cover, title, text, button, row, column, stack, shape, image) and every piece is styled
+(size, colour, corners, glass, shadow, animation, shaders). Pages must reach the same bar, so no
+two modules' apps have to look alike: not every Home, Search, album or artist page the same.
+
+- **Every component, to the maximum.** Not only pages: every part we build (menus, sheets,
+  dialogs, buttons, empty states, settings rows, the module pick screen, anything new) is
+  designable as far as it can go. Learn from Mochy's player style; where a better way serves the
+  vision, use the better way and say why.
+- **One design engine.** Song rows, album and playlist cards, shelf layouts and page headers are
+  drawn with the **player's pieces and styles**, never with a second, smaller system. Learn it
+  once, design anything.
+- **Fixed design is a bug.** A piece of the app that only has one look (a card, a row, a header)
+  gets a JSON template with a sensible default that looks like today. A shelf style the app
+  can't draw (`big-card`, `grid`, `chips`) is a gap, not a feature.
+- **New features arrive as blocks.** Anything new (listen together, social, video) comes as a
+  block that modules fill and looks design, never as a hard-coded screen. That is how the app
+  stays open to things nobody has thought of yet.
+- **Check every step against this rule** before calling it done: "can a module change how this
+  looks, and not only what is in it?" If not, say so in the report.
+
 So the answer to "is everything JSON?" is: **the layout is always JSON, the shapes are always the
 same, and the source picks its rung.** A module never needs code just to show something.
 

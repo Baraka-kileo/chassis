@@ -59,7 +59,58 @@ internal data class WebModuleManifest(
     // chassis: a JavaScript file that answers the module's resources (home, find, library, radio,
     // page, tracks) on the phone, instead of a server. from the zip, or next to the manifest
     val script: String? = null,
+    // chassis: an account to sign in to. Mochy opens the page and keeps only the headers named here
+    val signIn: SignIn? = null,
 ) {
+    @Serializable
+    data class SignIn(
+        val url: String = "",
+        val origins: List<String> = emptyList(),
+        // the site whose requests carry the account; the url's own site when left out
+        val session: List<String> = emptyList(),
+        val headers: List<String> = emptyList(),
+        val desktop: Boolean = false,
+        val title: String? = null,
+        val subtitle: String? = null,
+    ) {
+        /** the header names to keep: plain names only, at most [MaxHeaders], never ones the network sets itself */
+        val headerNames: List<String>
+            get() = headers.map { it.trim().lowercase() }
+                .filter { HeaderName.matches(it) && it !in NetworkHeaders }
+                .distinct().take(MaxHeaders)
+
+        private fun siteOf(url: String): String? = runCatching {
+            val uri = URI(url.trim())
+            if (uri.scheme?.lowercase() != "https" || uri.host.isNullOrBlank()) null
+            else "https://${uri.host.lowercase()}" + (if (uri.port > 0) ":${uri.port}" else "")
+        }.getOrNull()
+
+        /** null when the block can't work: no https page, or no header to keep */
+        fun spec(moduleName: String): com.mochyy.mochymusic.module.SignInSpec? {
+            val start = url.trim().takeIf { siteOf(it) != null } ?: return null
+            if (headerNames.isEmpty()) return null
+            val sessions = session.mapNotNull(::siteOf).ifEmpty { listOfNotNull(siteOf(start)) }.take(MaxSites).toSet()
+            val passes = (listOfNotNull(siteOf(start)) + origins.mapNotNull(::siteOf) + sessions).distinct().take(MaxSites)
+            return com.mochyy.mochymusic.module.SignInSpec(
+                startUrl = start,
+                origins = passes,
+                sessionOrigins = sessions,
+                desktopSite = desktop,
+                title = title?.trim()?.take(MaxText)?.ifBlank { null } ?: "Sign in to $moduleName",
+                subtitle = subtitle?.trim()?.take(MaxText).orEmpty(),
+            )
+        }
+
+        companion object {
+            const val MaxHeaders = 4
+            const val MaxSites = 6
+            const val MaxText = 80
+            val HeaderName = Regex("[a-z0-9][a-z0-9-]{0,39}")
+            val NetworkHeaders = setOf("host", "content-length", "content-type", "accept", "accept-encoding", "connection", "user-agent", "origin", "referer")
+        }
+    }
+
+
     @Serializable
     data class Setting(
         val key: String = "",

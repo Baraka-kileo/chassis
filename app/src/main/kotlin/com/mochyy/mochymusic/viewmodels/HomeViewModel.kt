@@ -1327,10 +1327,10 @@ class HomeViewModel @Inject constructor(
                     if (!cookie.isNullOrEmpty()) {
                         YouTube.cookie = cookie
 
-                        YouTube.accountInfo().onSuccess { info ->
+                        com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.accountInfo()?.onSuccess { info ->
                             accountName.value = info.name
                             accountImageUrl.value = info.thumbnailUrl
-                        }.onFailure {
+                        }?.onFailure {
                             reportException(it)
                         }
                         // the first load() fetches these itself, a later sign-in has to do it here

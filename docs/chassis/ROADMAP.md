@@ -54,6 +54,8 @@ today (finding it on YouTube before it plays).
 (step 6) together.** Why: a shape is only proven when YouTube's real data uses it; building all
 shapes first means building each one twice. Nothing is dropped, only the order changed.
 A row is done when it compiles, its tests pass and it is committed.
+From row 3b on, a row is also done only when the answer to "can a module change how this looks,
+not only what is in it?" is yes (ENGINEERING.md, "The customisability rule").
 
 | Row | Block | Roadmap parts | What you get | Total |
 |---|---|---|---|---|
@@ -61,10 +63,11 @@ A row is done when it compiles, its tests pass and it is committed.
 | 1 | **Home** | 6 (Home) | YouTube's Home feed is a module you can switch off; other modules fill Home | 15% |
 | 2 | **Search** | 5b + 6 (Search) | YouTube search is a module; filters, suggestions and load more for every module | 30% |
 | 3 | **Artist, album, playlist pages** | 5c + 6 (pages) | every page comes from a module | 45% |
+| 3b | **Designable pages** (owner, 2026-12-01) | 5c+ | song rows, cards, shelf layouts, page headers, Search and Library drawn with the player's own pieces from JSON; a default that looks like today. Rows 4–7 were already built when this was added, so 3b is next | — |
 | 4 | **Up next and radio** | 5d + 6 | what plays next comes from a module | 55% |
 | 5 | **Library and saving** | 6 (library, edits) | YouTube's library and likes are a module | 65% |
-| 6 | **Account** | 5e + 6 | any module can sign in (Mochy's WebView way) | 70% |
-| 7 | **Pick a module per block** | 5f | one screen: who fills each block | 80% |
+| 6 | **Account** | 5e + 6 | **Done.** any module can sign in (Mochy's WebView way); YouTube's account name through its module | 70% |
+| 7 | **Pick a module per block** | 5f | **Done.** one screen: who fills each block | 80% |
 | 8 | **Neutral songs** (needs the owner's DB yes) | 7 | a module's song plays with no matching | 90% |
 | 9 | **YouTube removable, then Spotify** | 8, 9 | the full vision | 100% |
 
@@ -99,6 +102,17 @@ a video id. Lyrics from YouTube stay with the lyrics job.
 **Row 5 status:** every YouTube library read and edit (50 places: sync, likes, follows, saves,
 playlist create/add/remove/move/rename/delete, swipe actions, menus, the account page, import
 mirrors) goes through the module, and the module speaks the plain saving job too.
+
+**Row 6 status:** web and script modules can ask for a sign-in with a `signIn` block in the
+manifest (contract: `contract/ACCOUNT.md`). The account's name and picture for Profile, Home and
+the sign-in screens come through the YouTube module. Signing in to YouTube stays the app's own
+screen until row 9.
+
+**Row 7 status:** Settings → Modules → "Who fills each block" has a switch per module for Home,
+Search, Library and Radio (`ModuleEntry.fills(block)`, kept as `block_off_<block>_<id>`). Every
+block asks only the modules left in. Pages and saving are not on it: an item always opens and
+saves in its own module. YouTube's own "Fill Home" and "Fill Search" settings are gone; this
+screen does that job for every module. YouTube songs' own up next stays with YouTube until row 9.
 
 ### Step 7: neutral songs
 

@@ -26,13 +26,13 @@ class LibraryBlock @Inject constructor(
     /** the modules that keep a library right now, in the person's module order */
     private fun keepers(): List<LibraryModule> =
         registry.entries.value
-            .filter { it.active && it.adds(ModuleFeature.Library) }
+            .filter { it.fills(ModuleFeature.Library) }
             .mapNotNull { it.module as? LibraryModule }
 
     /** changes when a module with a library is switched on or off, its settings change (a sign-in, say), or something was saved */
     val changes: Flow<Any> = combine(
         registry.entries
-            .map { entries -> entries.filter { it.active && it.adds(ModuleFeature.Library) }.map { it.id to it.values } }
+            .map { entries -> entries.filter { it.fills(ModuleFeature.Library) }.map { it.id to it.values } }
             .distinctUntilChanged(),
         edits.version,
     ) { modules, version -> modules to version }

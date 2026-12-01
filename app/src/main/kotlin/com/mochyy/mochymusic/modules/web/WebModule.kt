@@ -5,6 +5,7 @@ package com.mochyy.mochymusic.modules.web
 import android.content.res.Resources
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.module.AccountState
+import com.mochyy.mochymusic.module.SignInSpec
 import com.mochyy.mochymusic.module.CatalogTrack
 import com.mochyy.mochymusic.module.DiagnosticStep
 import com.mochyy.mochymusic.module.HomeModule
@@ -170,17 +171,45 @@ internal class WebModule(
         this.host = host
     }
 
+    // ---- account: a module may ask for a sign-in; the headers it names go along with its own requests ----
+
+    override val signIn: SignInSpec? = manifest.signIn?.spec(info.name)
+    private val signInHeaders: List<String> = if (signIn == null) emptyList() else manifest.signIn?.headerNames.orEmpty()
+
+    private fun signedHeaders(): Map<String, String> {
+        if (signInHeaders.isEmpty() || !::host.isInitialized) return emptyMap()
+        return signInHeaders.mapNotNull { name -> host.storage.get(SignInKey + name)?.let { name to it } }.toMap()
+    }
+
+    private val signedIn: Boolean get() = signInHeaders.isNotEmpty() && signedHeaders().size == signInHeaders.size
+
+    // what goes with every request to the module's own server: the account's headers once it's signed in
+    private val headers: Map<String, String> get() = BaseHeaders + signedHeaders()
+
+    override fun onSignInHeader(name: String, value: String, url: String): Boolean {
+        val key = name.trim().lowercase()
+        val kept = value.trim()
+        if (key !in signInHeaders || kept.isEmpty() || kept.length > MaxSignInChars || kept.any { it == '\r' || it == '\n' }) return signedIn
+        host.storage.set(SignInKey + key, kept)
+        return signedIn
+    }
+
     override fun accountState(): AccountState {
-        val reason = host.storage.get("unreachable") ?: return AccountState.SignedIn(NO_ACCOUNT_LABEL)
+        if (signInHeaders.isNotEmpty() && !signedIn) return AccountState.SignedOut
+        val label = if (signInHeaders.isEmpty()) NO_ACCOUNT_LABEL else "Signed in"
+        val reason = host.storage.get("unreachable") ?: return AccountState.SignedIn(label)
         val markedAt = host.storage.get("unreachable_at")?.toLongOrNull() ?: 0L
-        return if (System.currentTimeMillis() - markedAt < UnreachableRetryMs) AccountState.Expired(reason) else AccountState.SignedIn(NO_ACCOUNT_LABEL)
+        return if (System.currentTimeMillis() - markedAt < UnreachableRetryMs) AccountState.Expired(reason) else AccountState.SignedIn(label)
     }
 
     override suspend fun verifyAccount(): AccountState {
+        if (signInHeaders.isNotEmpty() && !signedIn) return AccountState.SignedOut
+        // a script module has no server to ask; it's in once the headers are kept
+        if (manifest.scriptPath != null) return accountState()
         val response = runCatching { host.http(HttpRequest("$base/manifest.json", headers = headers)) }.getOrNull()
         return if (response?.ok == true) {
             host.storage.set("unreachable", null)
-            AccountState.SignedIn("$NO_ACCOUNT_LABEL · $siteName answers")
+            AccountState.SignedIn(if (signInHeaders.isEmpty()) "$NO_ACCOUNT_LABEL · $siteName answers" else "Signed in · $siteName answers")
         } else {
             val reason = "$siteName didn't answer (${response?.code ?: "offline"})"
             markUnreachable(reason)
@@ -189,6 +218,7 @@ internal class WebModule(
     }
 
     override fun signOut() {
+        if (::host.isInitialized) signInHeaders.forEach { host.storage.set(SignInKey + it, null) }
         matches.clear()
         misses.clear()
     }
@@ -631,8 +661,11 @@ internal class WebModule(
     private companion object {
         const val MissMemoryMs = 30L * 60 * 1000
         const val MaxScriptBytes = 1L * 1024 * 1024
+        const val MaxSignInChars = 8 * 1024
         const val UnreachableRetryMs = 10L * 60 * 1000
-        val headers = mapOf("Accept" to "application/json", "User-Agent" to "Mochy")
+        val BaseHeaders = mapOf("Accept" to "application/json", "User-Agent" to "Mochy")
+        // where a signed-in header is kept in the module's own sealed storage
+        const val SignInKey = "signin."
 
         // the id the audio quality page looks for to list a module's qualities
         const val ChoiceQuality = "quality"

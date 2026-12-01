@@ -109,3 +109,19 @@ Turn off the other samples and looks. Add the showcase (link at the top) and tur
 - ⬜ Play a rock song from a mix with autoplay on: more rock songs follow first
 - ⬜ Settings → the "Showcase" page is in Mochy's settings too
 - ⬜ Turn the module off: the colours, bar, player and Home all go back to yours
+
+## 12. YouTube as a module, and who fills each block (rows 1–7)
+
+- ⬜ Settings → Modules: "YouTube Music" is a module, on
+- ⬜ Home looks like before: the YouTube feed, chips, load more, charts
+- ⬜ Search "abba": YouTube results, filter tabs, load more, suggestions while typing
+- ⬜ Open an artist, an album and a playlist: they load as before
+- ⬜ Play a song: up next and radio fill as before
+- ⬜ Like a song and add it to a playlist (signed in to YouTube): it shows in Library
+- ⬜ Profile shows your YouTube account name
+- ⬜ With the showcase module on: type "b" in Search: "Blinding Lights", "Bohemian Rhapsody" are suggested
+- ⬜ Modules → "Who fills each block" → Home: switch YouTube Music off. Home has no YouTube feed;
+  the showcase shelves stay. Switch it on: the feed comes back
+- ⬜ Same screen → Search: YouTube Music off. Search shows only the showcase results
+- ⬜ Turn the YouTube Music module off: Home, Search and YouTube pages show nothing from YouTube,
+  and nothing crashes. Turn it on again: all come back

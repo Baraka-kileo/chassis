@@ -1,6 +1,5 @@
 package com.mochyy.mochymusic.modules.builtin
 
-import com.mochyy.mochymusic.module.HomeRequest
 import com.mochyy.mochymusic.module.ItemKind
 import com.mochyy.mochymusic.module.ItemRef
 import com.mochyy.mochymusic.module.ShelfStyle
@@ -46,13 +45,8 @@ class YouTubeModuleTest {
         assertNull(YouTubeModule.filterFor("hologram"))
     }
 
-    @Test fun fillHomeOffGivesNothing() = runBlocking {
-        val module = YouTubeModule()
-        module.onFields(mapOf(YouTubeModule.FillHome to "false", YouTubeModule.FillSearch to "false"))
-        assertEquals(0, module.home(HomeRequest()).shelves.size)
-        assertEquals(0, module.search(com.mochyy.mochymusic.module.SearchRequest("abba")).shelves.size)
-        assertTrue(module.suggestions("abba").isEmpty())
-        assertNull(module.legacyRoute(ItemRef("youtube-music", "nothing")))
+    @Test fun anUnknownTicketOpensNothing() {
+        assertNull(YouTubeModule().legacyRoute(ItemRef("youtube-music", "nothing")))
     }
 
     @Test fun pagesBecomePlainPages() {

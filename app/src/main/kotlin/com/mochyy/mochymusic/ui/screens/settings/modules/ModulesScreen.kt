@@ -98,6 +98,9 @@ fun ModulesScreen(navController: NavController, viewModel: ModulesViewModel = hi
         Spacer(Modifier.height(28.dp))
 
         // what the modules put on Home, shown, hidden and in order
+        // which module fills Home, Search, Library and Radio
+        ModuleLinkRow(stringResource(R.string.block_fillers_entry), R.drawable.tune, onClick = { navController.navigate(com.mochyy.mochymusic.ui.blocks.BlockRoutes.Fillers) })
+        Spacer(Modifier.height(12.dp))
         ModuleLinkRow(stringResource(R.string.home_shelves_entry), R.drawable.drag_handle, onClick = { navController.navigate(com.mochyy.mochymusic.ui.blocks.BlockRoutes.HomeShelves) })
         Spacer(Modifier.height(28.dp))
 

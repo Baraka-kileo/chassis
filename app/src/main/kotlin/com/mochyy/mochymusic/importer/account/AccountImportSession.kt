@@ -193,7 +193,7 @@ class AccountImportSession(
                 return@launch
             }
             if (library == null) {
-                val info = YouTube.accountInfo().getOrNull()
+                val info = com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.accountInfo()?.getOrNull()
                 library = YouTubeMusicLibrary(
                     accountName = info?.name ?: context.dataStore.get(AccountNameKey, "").ifBlank { null },
                     accountPhotoUrl = info?.thumbnailUrl,

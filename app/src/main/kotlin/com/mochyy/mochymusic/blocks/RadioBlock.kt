@@ -23,7 +23,7 @@ class RadioBlock @Inject constructor(private val registry: ModuleRegistry) {
 
     /** the radio for songs from [moduleId]: its own when it has one, else the first one that's on */
     fun radioFor(moduleId: String?): RadioModule? {
-        val radios = registry.entries.value.filter { it.active && it.adds(ModuleFeature.Radio) }
+        val radios = registry.entries.value.filter { it.fills(ModuleFeature.Radio) }
         val entry = radios.firstOrNull { it.id == moduleId } ?: radios.firstOrNull()
         return entry?.module as? RadioModule
     }

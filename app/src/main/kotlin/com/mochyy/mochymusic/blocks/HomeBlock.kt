@@ -40,7 +40,7 @@ class HomeBlock @Inject constructor(
     /** the modules that fill Home right now, in the user's module order */
     private fun fillers(except: Set<String> = emptySet()): List<HomeModule> =
         registry.entries.value
-            .filter { it.active && it.adds(ModuleFeature.Home) && it.id !in except }
+            .filter { it.fills(ModuleFeature.Home) && it.id !in except }
             .mapNotNull { it.module as? HomeModule }
 
     /**
@@ -49,13 +49,13 @@ class HomeBlock @Inject constructor(
      */
     fun youTube(): YouTubeModule? {
         val id = YouTubeModule.Id
-        if (!registry.isEnabled(id) || registry.fieldValues(id)[YouTubeModule.FillHome] == "false") return null
-        return registry.module(id) as? YouTubeModule
+        // on, and left in this block on the "Who fills each block" screen
+        return registry.entries.value.firstOrNull { it.id == id && it.fills(ModuleFeature.Home) }?.module as? YouTubeModule
     }
 
     /** changes when a module that fills Home is switched on or off, or its settings change */
     val changes: Flow<Any> = registry.entries
-        .map { entries -> entries.filter { it.active && it.adds(ModuleFeature.Home) }.map { it.id to it.values } }
+        .map { entries -> entries.filter { it.fills(ModuleFeature.Home) }.map { it.id to it.values } }
         .distinctUntilChanged()
 
     /** the module's name for a shelf's module id, for the settings list */

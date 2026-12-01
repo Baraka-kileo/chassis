@@ -120,7 +120,7 @@ fun YouTubeLoginWebContent(
                                 ?: it.takeIf { it.endsWith("||") }?.substringBefore("||")
                                 ?: it.substringAfter("||")
                         }
-                    val info = YouTube.accountInfo().getOrNull()
+                    val info = com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.accountInfo()?.getOrNull()
                     context.dataStore.edit { settings ->
                         settings[InnerTubeCookieKey] = cookie
                         visitorData?.let { settings[VisitorDataKey] = it }

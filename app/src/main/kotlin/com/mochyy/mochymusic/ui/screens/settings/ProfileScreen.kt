@@ -275,7 +275,7 @@ fun ProfileScreen(navController: NavController) {
             return@LaunchedEffect
         }
         com.music.innertube.YouTube.cookie = innerTubeCookie
-        com.music.innertube.YouTube.accountInfo().onSuccess { liveAccountName = it.name }
+        com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.accountInfo()?.onSuccess { liveAccountName = it.name }
     }
     val accountName = localUsername.ifBlank { liveAccountName.orEmpty() }
     val totalListeningMs by remember(database) { database.totalListeningTimeMs() }.collectAsState(initial = 0L)

@@ -29,7 +29,7 @@ class SearchBlock @Inject constructor(
     /** the modules that search right now, in the person's module order */
     private fun searchers(except: Set<String> = emptySet()): List<SearchModule> =
         registry.entries.value
-            .filter { it.active && it.adds(ModuleFeature.Search) && it.id !in except }
+            .filter { it.fills(ModuleFeature.Search) && it.id !in except }
             .mapNotNull { it.module as? SearchModule }
 
     /** true when at least one module searches, so the screen knows to ask */
@@ -41,8 +41,8 @@ class SearchBlock @Inject constructor(
      */
     fun youTube(): YouTubeModule? {
         val id = YouTubeModule.Id
-        if (!registry.isEnabled(id) || registry.fieldValues(id)[YouTubeModule.FillSearch] == "false") return null
-        return registry.module(id) as? YouTubeModule
+        // on, and left in this block on the "Who fills each block" screen
+        return registry.entries.value.firstOrNull { it.id == id && it.fills(ModuleFeature.Search) }?.module as? YouTubeModule
     }
 
     /**

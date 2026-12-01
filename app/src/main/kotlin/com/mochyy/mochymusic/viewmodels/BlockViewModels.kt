@@ -12,6 +12,9 @@ import com.mochyy.mochymusic.blocks.PageBlock
 import com.mochyy.mochymusic.blocks.PlacedShelf
 import com.mochyy.mochymusic.blocks.ShelfLook
 import com.mochyy.mochymusic.module.ItemRef
+import com.mochyy.mochymusic.module.ModuleFeature
+import com.mochyy.mochymusic.modules.ModuleEntry
+import com.mochyy.mochymusic.modules.ModuleRegistry
 import com.mochyy.mochymusic.module.PageResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -102,4 +105,14 @@ class HomeShelvesViewModel @Inject constructor(
         val next = picks[(picks.indexOf(styleFor(shelf)) + 1) % picks.size]
         home.layout.setStyle(shelf.key, next)
     }
+}
+
+/** "Who fills each block": every module, and a switch per block it has */
+@HiltViewModel
+class BlockFillersViewModel @Inject constructor(
+    private val registry: ModuleRegistry,
+) : ViewModel() {
+    val entries: StateFlow<List<ModuleEntry>> = registry.entries
+
+    fun setFills(id: String, block: ModuleFeature, fills: Boolean) = registry.setFills(id, block, fills)
 }
