@@ -116,7 +116,7 @@ constructor(
         return try {
             val item = when (parsedUrl) {
                 is YouTubeUrlParser.ParsedUrl.Video -> {
-                    YouTube.queue(listOf(parsedUrl.id)).getOrNull()?.firstOrNull()
+                    (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.queue(listOf(parsedUrl.id)) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull()?.firstOrNull()
                 }
 
                 is YouTubeUrlParser.ParsedUrl.Artist -> {

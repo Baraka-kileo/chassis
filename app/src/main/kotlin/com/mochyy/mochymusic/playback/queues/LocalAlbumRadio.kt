@@ -40,14 +40,14 @@ class LocalAlbumRadio(
     override suspend fun nextPage(): List<MediaItem> = withContext(IO) {
         if (!firstTimeLoaded) {
             playlistId = YouTube.album(albumWithSongs.album.id).getOrThrow().album.playlistId
-            val nextResult = YouTube.next(endpoint, continuation).getOrThrow()
+            val nextResult = (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(endpoint, continuation) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrThrow()
             continuation = nextResult.continuation
             firstTimeLoaded = true
             return@withContext nextResult.items
                 .drop(albumWithSongs.songs.size)
                 .map { it.toMediaItem() }
         }
-        val nextResult = YouTube.next(endpoint, continuation).getOrThrow()
+        val nextResult = (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(endpoint, continuation) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrThrow()
         continuation = nextResult.continuation
         nextResult.items.map { it.toMediaItem() }
     }

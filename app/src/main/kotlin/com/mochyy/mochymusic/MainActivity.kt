@@ -1653,7 +1653,7 @@ class MainActivity : ComponentActivity() {
 
                 if (videoId != null) {
                     coroutineScope.launch(Dispatchers.IO) {
-                        YouTube.queue(listOf(videoId), playlistId).onSuccess { queue ->
+                        (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.queue(listOf(videoId), playlistId) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).onSuccess { queue ->
                             withContext(Dispatchers.Main) {
                                 playerConnection?.playQueue(
                                     YouTubeQueue(
@@ -1668,7 +1668,7 @@ class MainActivity : ComponentActivity() {
                     }
                 } else if (playlistId != null) {
                     coroutineScope.launch(Dispatchers.IO) {
-                        YouTube.queue(null, playlistId).onSuccess { queue ->
+                        (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.queue(null, playlistId) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).onSuccess { queue ->
                             val firstItem = queue.firstOrNull()
                             withContext(Dispatchers.Main) {
                                 playerConnection?.playQueue(

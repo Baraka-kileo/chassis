@@ -38,7 +38,7 @@ class YouTubeAlbumRadio(
     override fun hasNextPage(): Boolean = !firstTimeLoaded || continuation != null
 
     override suspend fun nextPage(): List<MediaItem> = withContext(IO) {
-        val nextResult = YouTube.next(endpoint, continuation).getOrThrow()
+        val nextResult = (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(endpoint, continuation) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrThrow()
         continuation = nextResult.continuation
         if (!firstTimeLoaded) {
             firstTimeLoaded = true

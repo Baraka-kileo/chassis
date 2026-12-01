@@ -1,7 +1,8 @@
 // the built-in "YouTube Music" module (roadmap step 6). YouTube used to be called straight from the
 // screens; now each job moves in here, one block at a time, and the screens ask the block. Home is
-// the first. Its id is "youtube", the same switch the audio settings always used, so turning YouTube
-// off is one switch; "Fill Home" turns only its Home off.
+// the first. Its own switch ("youtube-music", on by default) is apart from YouTube audio ("youtube"
+// in the audio sources), so someone who plays from other sources keeps YouTube's catalog. "Fill
+// Home" and "Fill Search" turn one block off.
 //
 // The app's own Home still draws YouTube's feed with its rich parts (video rows, speed dial, chips),
 // so it reads the raw page through [homePage] (TEMPORARY, like LegacyItems). Everything else, a
@@ -22,6 +23,11 @@ import com.mochyy.mochymusic.module.ModuleField
 import com.mochyy.mochymusic.module.ModuleFields
 import com.mochyy.mochymusic.module.ModuleHost
 import com.mochyy.mochymusic.module.ModuleInfo
+import com.mochyy.mochymusic.module.PlayableTrack
+import com.mochyy.mochymusic.module.RadioModule
+import com.mochyy.mochymusic.module.RadioRequest
+import com.mochyy.mochymusic.module.RadioResult
+import com.mochyy.mochymusic.module.TrackQuery
 import com.mochyy.mochymusic.module.PageHeader
 import com.mochyy.mochymusic.module.PageModule
 import com.mochyy.mochymusic.module.PageResult
@@ -31,7 +37,6 @@ import com.mochyy.mochymusic.module.SearchRequest
 import com.mochyy.mochymusic.module.SearchSuggestModule
 import com.mochyy.mochymusic.module.Shelf
 import com.mochyy.mochymusic.module.ShelfStyle
-import com.mochyy.mochymusic.modules.SourceModules
 import com.music.innertube.YouTube
 import com.music.innertube.models.AlbumItem
 import com.music.innertube.models.ArtistItem
@@ -40,6 +45,9 @@ import com.music.innertube.models.SongItem
 import com.music.innertube.models.YTItem
 import com.music.innertube.models.SearchSuggestions
 import com.music.innertube.models.BrowseEndpoint
+import com.music.innertube.models.WatchEndpoint
+import com.music.innertube.pages.NextResult
+import com.music.innertube.pages.RelatedPage
 import com.music.innertube.pages.AlbumPage
 import com.music.innertube.pages.ArtistItemsPage
 import com.music.innertube.pages.ArtistPage
@@ -50,9 +58,11 @@ import com.music.innertube.pages.SearchResult
 import com.music.innertube.pages.SearchSummaryPage
 import java.util.concurrent.ConcurrentHashMap
 
-class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, PageModule, ModuleFields, LegacyItems {
+class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, PageModule, RadioModule, ModuleFields, LegacyItems {
 
-    override val adds: Set<ModuleFeature> = setOf(ModuleFeature.Home, ModuleFeature.Search, ModuleFeature.Pages)
+    init { instance = this }
+
+    override val adds: Set<ModuleFeature> = setOf(ModuleFeature.Home, ModuleFeature.Search, ModuleFeature.Pages, ModuleFeature.Radio)
 
     override val info = ModuleInfo(
         id = Id,
@@ -200,6 +210,29 @@ class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, PageModule,
         }
     }
 
+    // ---- Up next and radio (row 4) ----
+
+    /** TEMPORARY, like [homePage]: what plays after a song or in a playlist, for the player's own queues */
+    suspend fun next(endpoint: WatchEndpoint, continuation: String? = null): Result<NextResult> =
+        YouTube.next(endpoint, continuation)
+
+    /** TEMPORARY: "related" for a song (the endpoint comes with [next]) */
+    suspend fun related(endpoint: BrowseEndpoint): Result<RelatedPage> = YouTube.related(endpoint)
+
+    /** TEMPORARY: songs by their ids, or a playlist's, ready to queue */
+    suspend fun queue(videoIds: List<String>? = null, playlistId: String? = null): Result<List<SongItem>> =
+        YouTube.queue(videoIds, playlistId)
+
+    /** more songs like the seed: YouTube's own radio for it, a part at a time */
+    override suspend fun radio(request: RadioRequest): RadioResult {
+        val videoId = request.seed.videoId ?: request.seedRef?.takeIf { it.moduleId == Id && items[it.id] is SongItem }?.id
+            ?: return RadioResult(emptyList())
+        val result = next(WatchEndpoint(videoId = videoId, playlistId = "RDAMVM$videoId"), request.cursor).getOrNull()
+            ?: return RadioResult(emptyList())
+        val tracks = result.items.filter { it.id != videoId }.map(::playable)
+        return RadioResult(tracks, result.continuation)
+    }
+
     private fun remember(item: YTItem) { items[item.id] = item }
 
     override fun legacyItem(ref: ItemRef): Any? = items[ref.id]
@@ -212,8 +245,28 @@ class YouTubeModule : HomeModule, SearchModule, SearchSuggestModule, PageModule,
     }
 
     companion object {
-        const val Id = SourceModules.YouTubeId
+        const val Id = "youtube-music"
         const val FillHome = "fillHome"
+
+        @Volatile private var instance: YouTubeModule? = null
+
+        /** whether the person has the module on; the registry sets it */
+        @Volatile var isOn: () -> Boolean = { true }
+
+        /**
+         * TEMPORARY (roadmap step 6): the module while it's on, for the player's queues and the
+         * other places that aren't built by injection.
+         */
+        val current: YouTubeModule? get() = instance?.takeIf { isOn() }
+
+        /** a YouTube song as a song to play: what people see, and what the audio sources look for */
+        fun playable(song: SongItem) = PlayableTrack(
+            item(song),
+            TrackQuery(
+                title = song.title, artists = song.artists.map { it.name }, album = song.album?.name,
+                durationMs = song.duration?.let { it * 1000L }, videoId = song.id,
+            ),
+        )
 
         /** what a screen gets while the YouTube module is off: a failure, so it shows its "couldn't load" state */
         fun <T> off(): Result<T> = Result.failure(IllegalStateException("The YouTube Music module is off"))

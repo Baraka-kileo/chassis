@@ -140,13 +140,13 @@ internal suspend fun loadPlaylistSuggestions(
 private suspend fun songsLike(seed: Song): List<SongItem> {
     val videoId = if (isImportedFile(seed.id)) findOnYouTube(seed) ?: return emptyList() else seed.id
 
-    YouTube.next(WatchEndpoint(videoId = videoId, playlistId = "RDAMVM$videoId")).getOrNull()?.items
+    (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(WatchEndpoint(videoId = videoId, playlistId = "RDAMVM$videoId")) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull()?.items
         ?.filter { it.id != videoId }
         ?.takeIf { it.isNotEmpty() }
         ?.let { return it }
 
-    YouTube.next(WatchEndpoint(videoId = videoId)).getOrNull()?.relatedEndpoint
-        ?.let { YouTube.related(it).getOrNull()?.songs }
+    (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(WatchEndpoint(videoId = videoId)) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull()?.relatedEndpoint
+        ?.let { (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.related(it) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull()?.songs }
         ?.takeIf { it.isNotEmpty() }
         ?.let { return it }
 

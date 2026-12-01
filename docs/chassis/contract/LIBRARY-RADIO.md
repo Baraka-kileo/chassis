@@ -38,4 +38,10 @@ switch, and can't leave the person in silence.
 **When it stops:** no songs, no cursor, or the same cursor twice (a static file can't move
 on). Songs already queued are skipped by the player, so a radio never loops.
 
+**YouTube (row 4):** the built-in YouTube module is a radio module too: `radio(seed)` follows
+YouTube's own radio for the seed's video id, a part at a time. The player's own queues (a song's
+up next, album and playlist radio, "related") reach YouTube only through the module
+(`YouTubeModule.current`, TEMPORARY, because queues aren't built by injection), so with the
+module off they stop asking YouTube.
+
 **Not yet:** "Start radio" from a song's menu.

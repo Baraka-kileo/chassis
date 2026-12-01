@@ -24,7 +24,7 @@ class YouTubeModuleTest {
 
     @Test fun itemsBecomePlainItems() {
         val s = YouTubeModule.item(song)
-        assertEquals(ItemRef("youtube", "v1"), s.ref)
+        assertEquals(ItemRef("youtube-music", "v1"), s.ref)
         assertEquals(ItemKind.SONG, s.kind)
         assertEquals("A, B", s.subtitle)
         assertEquals(200_000L, s.durationMs)
@@ -52,7 +52,7 @@ class YouTubeModuleTest {
         assertEquals(0, module.home(HomeRequest()).shelves.size)
         assertEquals(0, module.search(com.mochyy.mochymusic.module.SearchRequest("abba")).shelves.size)
         assertTrue(module.suggestions("abba").isEmpty())
-        assertNull(module.legacyRoute(ItemRef("youtube", "nothing")))
+        assertNull(module.legacyRoute(ItemRef("youtube-music", "nothing")))
     }
 
     @Test fun pagesBecomePlainPages() {
@@ -84,5 +84,24 @@ class YouTubeModuleTest {
         assertEquals("5M monthly audience", r.header.stats)
         assertEquals(true, r.header.saved)
         assertEquals(listOf("top-songs", "albums", "related"), r.shelves.map { it.id })
+    }
+
+    @Test fun upNextFollowsTheSwitchAndSongsPlayAnywhere() = runBlocking {
+        val module = YouTubeModule()
+        YouTubeModule.isOn = { false }
+        assertNull(YouTubeModule.current)
+        assertTrue(YouTubeModule.off<Int>().isFailure)
+        YouTubeModule.isOn = { true }
+        assertEquals(module, YouTubeModule.current)
+
+        // a YouTube song carries what any audio source needs, and its video id
+        val track = YouTubeModule.playable(song).track
+        assertEquals(listOf("A", "B"), track.artists)
+        assertEquals("v1", track.videoId)
+        assertEquals(200_000L, track.durationMs)
+
+        // a seed with nothing YouTube knows gets no radio, without asking the network
+        val none = module.radio(com.mochyy.mochymusic.module.RadioRequest(com.mochyy.mochymusic.module.TrackQuery("x", emptyList())))
+        assertTrue(none.tracks.isEmpty())
     }
 }

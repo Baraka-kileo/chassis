@@ -70,8 +70,9 @@ A row is done when it compiles, its tests pass and it is committed.
 
 ### The YouTube module
 
-`modules/builtin/YouTubeModule.kt`, id `youtube` (the same switch the audio settings always
-used). Each row moves one more job into it. Its own setting "Fill Home" turns only its Home off.
+`modules/builtin/YouTubeModule.kt`, id `youtube-music`, on by default. Its switch is apart from
+YouTube audio (`youtube` in the audio sources), so someone who plays from other sources keeps
+YouTube's catalog. Each row moves one more job into it. Its own setting "Fill Home" turns only its Home off.
 **Row 1 status:** Home's feed (first page, chips, load more), explore and charts are fetched
 through the module, and every YouTube shelf on Home (feed, new releases, charts, community,
 categories, video rows) follows its switch. A JSON page's `shelves` block shows YouTube's feed as
@@ -89,6 +90,11 @@ the Matching job (row 8).
 artists) come from the YouTube module, which also answers `page(ref)` as plain pages. The page
 shape gained `year`, `stats`, `banner` and shared artist shelf ids. Following an artist is
 saving, so it moves with row 5.
+
+**Row 4 status:** up next, related, album and playlist radio, and "queue these songs" reach
+YouTube only through its module (player queues, the music service, Home's recommendations, the
+song menu, links opened in the app). The YouTube module is also a radio module for any seed with
+a video id. Lyrics from YouTube stay with the lyrics job.
 
 ### Step 7: neutral songs
 

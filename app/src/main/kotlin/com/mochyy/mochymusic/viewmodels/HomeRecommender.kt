@@ -163,9 +163,9 @@ class HomeRecommender(
             seeds.map { seed ->
                 async(Dispatchers.IO) {
                     gate.withPermit {
-                        val endpoint = YouTube.next(WatchEndpoint(videoId = seed.id)).getOrNull()?.relatedEndpoint
+                        val endpoint = (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(WatchEndpoint(videoId = seed.id)) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull()?.relatedEndpoint
                             ?: return@withPermit null
-                        val page = YouTube.related(endpoint).getOrNull() ?: return@withPermit null
+                        val page = (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.related(endpoint) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull() ?: return@withPermit null
                         val songs = pick(page.songs.filter { it.id != seed.id }, profile, hideExplicit, limit = 10, perArtist = 2)
                         val playlists = page.playlists.filterExplicit(hideExplicit).take(3)
                         HomeCategory(
@@ -187,7 +187,7 @@ class HomeRecommender(
                 async(Dispatchers.IO) {
                     val page = artistPage(seed.id) ?: return@async null
                     val radio = page.artist.radioEndpoint ?: return@async null
-                    val queue = gate.withPermit { YouTube.next(radio).getOrNull()?.items }.orEmpty()
+                    val queue = gate.withPermit { (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(radio) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull()?.items }.orEmpty()
                     val name = seed.artist.name
                     val others = queue.filter { song ->
                         song.artists.none { it.id == seed.id || it.name.equals(name, ignoreCase = true) }

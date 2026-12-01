@@ -2326,9 +2326,9 @@ class MusicService :
         }
         if (!database.hasRelatedSongs(mediaId)) {
             val relatedEndpoint =
-                YouTube.next(WatchEndpoint(videoId = mediaId)).getOrNull()?.relatedEndpoint
+                (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(WatchEndpoint(videoId = mediaId)) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull()?.relatedEndpoint
                     ?: return
-            val relatedPage = YouTube.related(relatedEndpoint).getOrNull() ?: return
+            val relatedPage = (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.related(relatedEndpoint) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull() ?: return
             database.query {
                 relatedPage.songs
                     .map(SongItem::toMediaMetadata)
@@ -2817,9 +2817,9 @@ class MusicService :
 
         val relatedItems = runCatching {
             withContext(Dispatchers.IO) {
-                val relatedEndpoint = YouTube.next(WatchEndpoint(videoId = seed)).getOrNull()?.relatedEndpoint
+                val relatedEndpoint = (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(WatchEndpoint(videoId = seed)) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull()?.relatedEndpoint
                     ?: return@withContext emptyList()
-                YouTube.related(relatedEndpoint).getOrNull()?.songs.orEmpty().map { it.toMediaItem() }
+                (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.related(relatedEndpoint) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull()?.songs.orEmpty().map { it.toMediaItem() }
             }
         }.getOrDefault(emptyList()).fresh()
         if (relatedItems.isNotEmpty()) return relatedItems
@@ -2962,9 +2962,9 @@ class MusicService :
     // the songs youtube lists as related to [songId], for when its station won't load
     private suspend fun relatedSongs(songId: String, hideExplicit: Boolean, hideVideoSongs: Boolean): List<MediaItem> =
         withContext(Dispatchers.IO) {
-            val related = YouTube.next(WatchEndpoint(videoId = songId)).getOrNull()?.relatedEndpoint
+            val related = (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(WatchEndpoint(videoId = songId)) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull()?.relatedEndpoint
                 ?: return@withContext emptyList()
-            val raw = YouTube.related(related).getOrNull()?.songs.orEmpty()
+            val raw = (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.related(related) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull()?.songs.orEmpty()
                 .map { it.toMediaItem() }
                 .filterExplicit(hideExplicit)
             raw.filterVideoSongs(hideVideoSongs).ifEmpty { raw }
@@ -2986,9 +2986,9 @@ class MusicService :
             scope.launch(SilentHandler) {
                 try {
 
-                    YouTube.next(WatchEndpoint(playlistId = playlistId))
+                    (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(WatchEndpoint(playlistId = playlistId)) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off())
                         .onSuccess { firstResult ->
-                            YouTube.next(WatchEndpoint(playlistId = firstResult.endpoint.playlistId))
+                            (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(WatchEndpoint(playlistId = firstResult.endpoint.playlistId)) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off())
                                 .onSuccess { secondResult ->
                                     automixItems.value = secondResult.items.map { song ->
                                         song.toMediaItem()
@@ -3008,9 +3008,9 @@ class MusicService :
                             val currentSong = player.currentMetadata
                             if (currentSong != null) {
 
-                                YouTube.next(WatchEndpoint(
+                                (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(WatchEndpoint(
                                     videoId = currentSong.id
-                                )).onSuccess { radioResult ->
+                                )) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).onSuccess { radioResult ->
                                     val filteredItems = radioResult.items
                                         .filter { it.id != currentSong.id }
                                         .map { it.toMediaItem() }
@@ -3019,8 +3019,8 @@ class MusicService :
                                     }
                                 }.onFailure {
 
-                                    YouTube.next(WatchEndpoint(videoId = currentSong.id)).getOrNull()?.relatedEndpoint?.let { relatedEndpoint ->
-                                        YouTube.related(relatedEndpoint).onSuccess { relatedPage ->
+                                    (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(WatchEndpoint(videoId = currentSong.id)) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull()?.relatedEndpoint?.let { relatedEndpoint ->
+                                        (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.related(relatedEndpoint) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).onSuccess { relatedPage ->
                                             val relatedItems = relatedPage.songs
                                                 .filter { it.id != currentSong.id }
                                                 .map { it.toMediaItem() }

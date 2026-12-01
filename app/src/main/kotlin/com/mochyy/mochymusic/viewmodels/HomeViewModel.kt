@@ -380,9 +380,9 @@ class HomeViewModel @Inject constructor(
         kotlinx.coroutines.coroutineScope {
             seeds.map { seed ->
                 launch(Dispatchers.IO) {
-                    val endpoint = YouTube.next(WatchEndpoint(videoId = seed.id)).getOrNull()?.relatedEndpoint
+                    val endpoint = (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(WatchEndpoint(videoId = seed.id)) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull()?.relatedEndpoint
                     if (endpoint != null) {
-                        YouTube.related(endpoint).onSuccess { page ->
+                        (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.related(endpoint) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).onSuccess { page ->
                             val candidates = page.songs.filter { item ->
                                 item.id != seed.id && item.id !in hidden &&
                                     !(hideVideoSongs && item.isVideoSong) &&
@@ -471,9 +471,9 @@ class HomeViewModel @Inject constructor(
 
             songSeeds.map { seed ->
                 launch(Dispatchers.IO) {
-                    val endpoint = YouTube.next(WatchEndpoint(videoId = seed.id)).getOrNull()?.relatedEndpoint
+                    val endpoint = (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(WatchEndpoint(videoId = seed.id)) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull()?.relatedEndpoint
                     if (endpoint != null) {
-                        YouTube.related(endpoint).onSuccess { page ->
+                        (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.related(endpoint) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).onSuccess { page ->
                             page.playlists.forEach { playlist ->
                                 if (playlist.author?.name != "YouTube Music" &&
                                     playlist.author?.name != "YouTube" &&
@@ -802,9 +802,9 @@ class HomeViewModel @Inject constructor(
                 .shuffled().take(3)
                 .map { song ->
                     async(Dispatchers.IO) {
-                        val endpoint = YouTube.next(WatchEndpoint(videoId = song.id)).getOrNull()?.relatedEndpoint
+                        val endpoint = (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(WatchEndpoint(videoId = song.id)) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull()?.relatedEndpoint
                             ?: return@async null
-                        val page = YouTube.related(endpoint).getOrNull() ?: return@async null
+                        val page = (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.related(endpoint) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull() ?: return@async null
                         SimilarRecommendation(
                             title = song,
                             items = (page.songs.shuffled().take(10) +

@@ -646,6 +646,8 @@ class ModuleRegistry @Inject constructor(
     // ---- loading --------------------------------------------------------------------------------
 
     private fun load(): List<Pair<MochyModule, ModuleOrigin>> {
+        // the player's queues reach the YouTube module without injection; they follow its switch
+        YouTubeModule.isOn = { isEnabled(YouTubeModule.Id) }
         val builtIn = listOf<MochyModule>(
             AppleMusicModule(),
             MonochromeModule(),
@@ -783,7 +785,7 @@ class ModuleRegistry @Inject constructor(
         private val BuiltInIds = setOf(AppleMusicModule.Id, MonochromeModule.Id, JioSaavnModule.Id, OnDeviceModule.Id, YouTubeModule.Id)
 
         /** built-in modules that start switched on: Home has shelves on a fresh install */
-        private val OnByDefault = setOf(OnDeviceModule.Id)
+        private val OnByDefault = setOf(OnDeviceModule.Id, YouTubeModule.Id)
         private const val Tag = "ModuleRegistry"
         private const val WebModulesKey = "web_modules"
         private const val LocalModulesKey = "local_modules"

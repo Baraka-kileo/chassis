@@ -39,14 +39,14 @@ class YouTubeQueue(
 
             for (attempt in 0..MAX_RETRIES) {
                 try {
-                    var nextResult = YouTube.next(endpoint, continuation).getOrThrow()
+                    var nextResult = (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(endpoint, continuation) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrThrow()
 
                     // A bare videoId endpoint (or a signed-out / unpersonalized session) often returns
                     // just the song itself — sometimes even with a non-null continuation that yields
                     // nothing similar. Always upgrade to the song's RDAMVM radio station when <= 1 item.
                     if (nextResult.items.size <= 1) {
                         radioEndpoint()?.let { radio ->
-                            YouTube.next(radio).getOrNull()
+                            (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(radio) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull()
                                 ?.takeIf { it.items.size > nextResult.items.size }
                                 ?.let { nextResult = it }
                         }
@@ -55,7 +55,7 @@ class YouTubeQueue(
                     // Conversely, if RDAMVM itself came back with <= 1 song, try bare videoId (which can
                     // resolve via automixPreviewVideoRenderer) before falling back to related / artist songs.
                     if (nextResult.items.size <= 1 && isSongRadioEndpoint(endpoint) && seedId != null) {
-                        YouTube.next(WatchEndpoint(videoId = seedId)).getOrNull()
+                        (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(WatchEndpoint(videoId = seedId)) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull()
                             ?.takeIf { it.items.size > nextResult.items.size }
                             ?.let { nextResult = it }
                     }
@@ -135,9 +135,9 @@ class YouTubeQueue(
         relatedEndpoint: com.music.innertube.models.BrowseEndpoint?,
     ): List<MediaItem> {
         val resolvedRelated = relatedEndpoint
-            ?: runCatching { YouTube.next(WatchEndpoint(videoId = seedId)).getOrNull()?.relatedEndpoint }.getOrNull()
+            ?: runCatching { (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(WatchEndpoint(videoId = seedId)) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull()?.relatedEndpoint }.getOrNull()
         val relatedSongs = resolvedRelated?.let { ep ->
-            runCatching { YouTube.related(ep).getOrNull()?.songs.orEmpty().map { it.toMediaItem() } }
+            runCatching { (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.related(ep) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrNull()?.songs.orEmpty().map { it.toMediaItem() } }
                 .getOrDefault(emptyList())
         }.orEmpty()
         if (relatedSongs.isNotEmpty()) return relatedSongs
@@ -161,7 +161,7 @@ class YouTubeQueue(
 
             for (attempt in 0..MAX_RETRIES) {
                 try {
-                    val nextResult = YouTube.next(endpoint, currentContinuation).getOrThrow()
+                    val nextResult = (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.next(endpoint, currentContinuation) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).getOrThrow()
                     endpoint = nextResult.endpoint
                     continuation = nextResult.continuation
                     failedPageLoads = 0

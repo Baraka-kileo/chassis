@@ -680,7 +680,7 @@ fun SongMenu(
                                     refetchImported(context, database, match)
                                 } else {
                                     scope.launch(Dispatchers.IO) {
-                                        YouTube.queue(listOf(song.id)).onSuccess {
+                                        (com.mochyy.mochymusic.modules.builtin.YouTubeModule.current?.queue(listOf(song.id)) ?: com.mochyy.mochymusic.modules.builtin.YouTubeModule.off()).onSuccess {
                                             val newSong = it.firstOrNull()
                                             if (newSong != null) {
                                                 database.transaction {
